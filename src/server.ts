@@ -2,6 +2,7 @@ import { PublicReader, READER_BUILD, READER_PATH } from "./public-reader";
 import { existsSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { NativeBackup, backupRequest, BackupError } from "./native-backup";
+import { BugReports, ReportError, BUG_REPORTS_BUILD, REVIEWERS } from "./bug-reports";
 import { DailyChat } from "./chat";
 import { ReconciliationOperator, activateReviewedMigration, operatorConfig } from "./reconciliation-operator";
 import { CONTRACT, comparisonBoard } from "./reconciliation";
@@ -51,6 +52,7 @@ setInterval(() => void catchUpSocialHistory(), 15 * 60 * 1000);
 const nativeBackup = service.secretKey ? new NativeBackup(service.db, service.secretKey, (pubkey) => service.playerHistory(pubkey, Date.now(), true)) : null;
 const reconciliationOperator=new ReconciliationOperator(service.db,migrationConfig);
 const publicReader = new PublicReader(service.db, process.env.WORD5_READER_PUBLIC_BASE || process.env.WORD5_PUBLIC_BASE || "https://otherstuff.ai/word5/");
+const bugReports = new BugReports(service.db, process.env.WORD5_BUG_REPORT_PUBLIC_BASE || process.env.WORD5_PUBLIC_BASE || "https://otherstuff.ai/word5/", process.env.WORD5_BUG_REPORT_REVIEWERS === undefined ? REVIEWERS : process.env.WORD5_BUG_REPORT_REVIEWERS.split(",").map(p=>p.trim()).filter(Boolean));
 const chat = new DailyChat(service);
 // Purge expired room material at its retention deadline even without app traffic.
 setInterval(() => chat.prune(), 1000).unref();
@@ -137,11 +139,15 @@ const server = Bun.serve({
   async fetch(req) {
     const url = new URL(req.url);
     try {
+      if (url.pathname.startsWith('/api/bug-reports/')) {
+        try { return json(await bugReports.handle(req,url.pathname.split('/').at(-1)!), {headers:{vary:'Authorization'}}); }
+        catch(error) { return json({ok:false,error:error instanceof ReportError?error.message:'Report request rejected'},{status:error instanceof ReportError?error.status:400,headers:{vary:'Authorization'}}); }
+      }
       if (url.pathname === READER_PATH || url.pathname.startsWith(READER_PATH + "/")) return publicReader.handle(req);
       // Page loads and API access also discard expired rooms for anonymous visitors.
       if (url.pathname === "/" || url.pathname.endsWith(".html") || url.pathname.startsWith("/api/")) chat.prune();
       if (url.pathname === "/api/health") {
-        return json({ ok: true, app: "word5-server", calculationContract:CONTRACT,reconciliationBuild:"20261116-1", time: new Date().toISOString(), dailyChat: "word5.chat.v1", dailyChatBuild: "20261116-1", scoreRecap: scoreAnnouncer.status(),
+        return json({ ok: true, app: "word5-server", bugReports: BUG_REPORTS_BUILD, calculationContract:CONTRACT,reconciliationBuild:"20261116-1", time: new Date().toISOString(), dailyChat: "word5.chat.v1", dailyChatBuild: "20261116-1", scoreRecap: scoreAnnouncer.status(),
           publicReader: { build: READER_BUILD, path: READER_PATH }, publicData: publicDataPublisher.status(),
           socialHistory: { seed: service.bootstrapResult, catchUp: socialHistoryCatchUp } });
       }

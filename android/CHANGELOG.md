@@ -1,3 +1,8 @@
+## 1.0.13 (14)
+
+- Add native private bug reports: Amber-authenticated creation, own reports, readable status/support threads, manual refresh and player replies.
+- Keep unconfirmed drafts and mutation identity through signing/network failures; reject stale account work and never publish reports or HTTP authentication to relays.
+
 # 1.0.12 (13)
 
 - Tap private chat messages to Like/Unlike or Reply, with private encrypted reactions and a cancellable reply preview.

@@ -14,6 +14,10 @@ class GameModel(app: Application): AndroidViewModel(app) {
     val rules = Rules(app.assets.open("answers.txt").bufferedReader().readLines().map { it.trim() }.filter { it.length == 5 }, app.assets.open("wla.txt").bufferedReader().readLines().map { it.trim() }.filter { it.length == 5 })
     val amber = Amber(app)
     private val prefs = app.getSharedPreferences("identity", 0)
+    val bugReports = BugReportState(BugReportsClient(amber),viewModelScope,{owner},{
+        if(syncing||publicBusy||chatBusy) false else { amber.interactive=true;true }
+    },{amber.interactive=false},{amber.cancel()})
+
     var owner by mutableStateOf(prefs.getString("owner", "") ?: ""); private set
     var state by mutableStateOf(State()); private set
     var draft by mutableStateOf(""); private set
@@ -84,14 +88,14 @@ class GameModel(app: Application): AndroidViewModel(app) {
         temp.writeText(Codec.encode(state, owner)); check(temp.renameTo(target)) { "Local save failed" }
     }
     fun login() {
-        if(syncing || publicBusy || chatBusy) return
+        if(syncing || publicBusy || chatBusy || bugReports.busy) return
         val token = ++operation
         syncJob = viewModelScope.launch {
             syncing = true; amber.interactive = true
             try {
                 val key = amber.login()
                 ensureActive(); check(operation == token)
-                clearChat("Account changed. Finish today’s puzzle to join chat."); generation++; owner = key; prefs.edit().putString("owner", key).apply(); load(); refreshProfile()
+                clearChat("Account changed. Finish today’s puzzle to join chat."); generation++; owner = key; bugReports.accountChanged(); prefs.edit().putString("owner", key).apply(); load(); refreshProfile()
                 message = if(syncEnabled) "Connected with Amber. Restoring encrypted backup…" else "Encrypted sync paused. Tap status to resume."
             } catch(e: CancellationException) { throw e }
             catch(_: Exception) { message = "Amber sign in failed or was cancelled. Install/unlock Amber and retry.";notify("Amber sign in cancelled or unavailable") }
@@ -103,9 +107,9 @@ class GameModel(app: Application): AndroidViewModel(app) {
         clearChat("Sign in with Amber to join daily chat.")
         publicJob?.cancel(); publicBusy = false; publicStatus = ""
         generation++; operation++; syncJob?.cancel(); amber.cancel(); syncing = false
-        owner = ""; prefs.edit().remove("owner").apply(); load(); message = "Signed out. Account save retained on this device."
+        owner = ""; bugReports.accountChanged(); prefs.edit().remove("owner").apply(); load(); message = "Signed out. Account save retained on this device."
     }
-    fun cancel() { if(chatBusy)cancelChat();val wasPublic=publicBusy;operation++; syncJob?.cancel(); publicJob?.cancel(); amber.cancel(); syncing = false; publicBusy = false; amber.interactive = false; message = "Sync cancelled. Local game kept; tap Retry.";if(wasPublic)publicStatus="Action cancelled. Local save kept." }
+    fun cancel() { if(bugReports.busy)bugReports.cancel();if(chatBusy)cancelChat();val wasPublic=publicBusy;operation++; syncJob?.cancel(); publicJob?.cancel(); amber.cancel(); syncing = false; publicBusy = false; amber.interactive = false; message = "Sync cancelled. Local game kept; tap Retry.";if(wasPublic)publicStatus="Action cancelled. Local save kept." }
     fun toggleHard() {
         if(state.current().guesses.isNotEmpty() || completed()) { message = "Hard mode can change before your first guess."; return }
         val hard = !state.hard
@@ -141,7 +145,7 @@ class GameModel(app: Application): AndroidViewModel(app) {
     }
     /** Every attempt fetches first. No fetched revision survives a failed/unknown read. */
     fun sync(interactive: Boolean = false) {
-        if(owner.isEmpty() || syncing || publicBusy || chatBusy) return
+        if(owner.isEmpty() || syncing || publicBusy || chatBusy || bugReports.busy) return
         if(!syncEnabled) { if(!interactive)return;syncEnabled=true;prefs.edit().putBoolean("auto-sync-$owner",true).apply() }
         syncJob = viewModelScope.launch {
             val account = owner; val epoch = generation; val token = ++operation
@@ -201,7 +205,7 @@ class GameModel(app: Application): AndroidViewModel(app) {
     }
     fun publicAction(action: suspend (String) -> String) {
         if(owner.isEmpty()) { notify("Sign in with Amber first"); return }
-        if(syncing || publicBusy || chatBusy) { notify("Wait for the current action to finish"); return }
+        if(syncing || publicBusy || chatBusy || bugReports.busy) { notify("Wait for the current action to finish"); return }
         val account = owner
         publicBusy = true
         val publicToken = ++operation
@@ -291,7 +295,7 @@ class GameModel(app: Application): AndroidViewModel(app) {
     private fun chatAction(interactive:Boolean,action:suspend(String,Int,Long)->Unit) {
         chatTick()
         if(owner.isEmpty()){chatStatus="Sign in with Amber to join daily chat.";return}
-        if(chatBusy||syncing||publicBusy){if(interactive)chatStatus="Wait for the current Amber action to finish, then retry chat.";return}
+        if(chatBusy||syncing||publicBusy||bugReports.busy){if(interactive)chatStatus="Wait for the current Amber action to finish, then retry chat.";return}
         val account=owner;val epoch=chatEpoch;val period=selectedChatPeriod;chatBusy=true
         chatJob=viewModelScope.launch {
             amber.interactive=interactive

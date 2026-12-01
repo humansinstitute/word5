@@ -176,7 +176,7 @@ class MainActivity: ComponentActivity() {
                             }
                         }
                     }
-                } else if(page=="Chat") ChatScreen(m,{menu=!menu}) { page="Play" } else SocialScreen(m, { modal=it }, share)
+                } else if(page=="Reports") BugReportsScreen(m){page="Play"} else if(page=="Chat") ChatScreen(m,{menu=!menu}) { page="Play" } else SocialScreen(m, { modal=it }, share)
             }
             if(menu) {
                 Box(Modifier.fillMaxSize().clickable { menu=false })
@@ -189,6 +189,7 @@ class MainActivity: ComponentActivity() {
                     ToggleRow("Encrypted Sync",if(m.publicBusy) "Amber action · tap to cancel" else if(m.owner.isEmpty()) if(m.message.contains("failed")) "Amber unavailable · tap to retry" else "Sign in for automatic backup" else if(!m.syncEnabled) "Paused · tap to resume" else if(m.syncing) "Syncing… · tap to cancel" else if(m.message.startsWith("Encrypted backup")) "Up to date · tap to sync" else "Backup pending · tap to retry",m.owner.isNotEmpty() && m.syncEnabled,m.owner.isNotEmpty() && !m.publicBusy, { if(m.publicBusy || m.syncing)m.cancel() else if(m.owner.isEmpty())m.login() else m.sync(true) }) { m.toggleSync() }
                     Copy(if(m.owner.isEmpty()) "Session: offline player" else "Amber: ${m.owner.take(8)}…${m.owner.takeLast(4)}",12,modifier=Modifier.padding(bottom=10.dp).height(14.dp))
                     WebButton(if(m.owner.isEmpty()) "Login with Amber" else "Switch Amber account",Modifier.fillMaxWidth().padding(bottom=6.dp),color=Purple) { menu=false;m.login() }
+                    WebButton("Report a bug",Modifier.fillMaxWidth().padding(bottom=6.dp)) { menu=false;m.resultOpen=false;page="Reports" }
                     WebButton("My Profile",Modifier.fillMaxWidth().padding(bottom=6.dp)) { menu=false;modal="profile" }
                     WebButton("New Player",Modifier.fillMaxWidth().padding(bottom=6.dp)) { menu=false;modal="new" }
                     if(m.completed()) WebButton("Today’s result / Post to Nostr",Modifier.fillMaxWidth().padding(bottom=6.dp),color=Purple) { menu=false;m.reopenResult() }
