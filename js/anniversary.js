@@ -143,13 +143,14 @@ async function open(value) {
 }
 $("profileForm").onsubmit = (e) => {
   e.preventDefault();
+  ownAccount = false;
   open($("npub").value.trim());
 };
 $("mine").onclick = () =>
   identity()
     ? open(identity())
     : ($("loadStatus").textContent =
-        "Sign in through the game first, or paste your npub above.");
+        "Sign in to Word5 to open your recap automatically.");
 $("prev").onclick = () => show(index - 1);
 $("next").onclick = () => show(index === 6 ? 0 : index + 1);
 document.addEventListener("keydown", (e) => {
@@ -407,7 +408,33 @@ function setupShare() {
   };
 }
 const selected = location.pathname.match(/^\/anniversary\/([^/]+)\/?$/)?.[1];
+let ownAccount = !selected;
+let currentAccount;
+function openCurrentAccount() {
+  if (!ownAccount) return;
+  const account = identity();
+  if (account === currentAccount && account) return;
+  currentAccount = account;
+  if (account) {
+    $("profileForm").hidden = true;
+    $("otherPlayer").hidden = true;
+    $("mine").hidden = true;
+    $("recapSignIn").hidden = true;
+    void open(account);
+  } else {
+    ++openRequest; ++generation; recap = null;
+    $("story").hidden = true; $("loader").hidden = false;
+    $("otherPlayer").hidden = false; $("profileForm").hidden = false;
+    $("mine").hidden = true; $("recapSignIn").hidden = false;
+    $("loadStatus").textContent = "Sign in to Word5 to open your recap automatically.";
+  }
+}
 if (selected) open(decodeURIComponent(selected));
+else Promise.resolve(window.NostrSession?.whenReady).then(openCurrentAccount);
+window.addEventListener("player-ready", openCurrentAccount);
+window.addEventListener("storage", event => {
+  if (event.key === "spiders.nostr.player.v1" || event.key === null) openCurrentAccount();
+});
 
 const profileCache = new Map(),
   profilePending = new Set();

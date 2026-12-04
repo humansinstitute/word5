@@ -132,6 +132,23 @@ try {
     const page = await context.newPage(),
       errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`${server.url}anniversary`);
+    await page.locator("#story:not([hidden])").waitFor();
+    check(page.url().endsWith(nip19.npubEncode(owner)), "entry automatically opens signed-in account");
+    check(await page.locator("#profileForm").isHidden(), "signed-in entry needs no npub form");
+    await page.evaluate((key) => {
+      const player = JSON.parse(localStorage.getItem("spiders.nostr.player.v1"));
+      player.linked_pubkey = key;
+      localStorage.setItem("spiders.nostr.player.v1", JSON.stringify(player));
+      window.dispatchEvent(new StorageEvent("storage", {key:"spiders.nostr.player.v1"}));
+    }, friend.pubkey);
+    await page.waitForURL(`**/anniversary/${friend.npub}`);
+    check(page.url().endsWith(friend.npub), "account switch updates own recap using linked identity");
+    await page.evaluate((key) => {
+      const player = JSON.parse(localStorage.getItem("spiders.nostr.player.v1"));
+      player.linked_pubkey = key;
+      localStorage.setItem("spiders.nostr.player.v1", JSON.stringify(player));
+    }, owner);
     await page.goto(`${server.url}anniversary/${pete}`);
     await page.locator("#story:not([hidden])").waitFor();
     check(
@@ -239,6 +256,10 @@ try {
       localStorage.clear();
       sessionStorage.setItem("signedOut", "1");
     });
+    await page.goto(`${server.url}anniversary`);
+    await page.locator("#recapSignIn:not([hidden])").waitFor();
+    check(await page.locator("#otherPlayer").isVisible(), "signed-out entry offers sign-in and optional public lookup");
+    check(await page.locator("#npub").isHidden(), "signed-out entry does not demand an npub");
     await page.goto(`${server.url}anniversary/${pete}`);
     await page.locator("#story:not([hidden])").waitFor();
     check(

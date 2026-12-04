@@ -17,17 +17,20 @@
       <section id="loader">
         <h1>One word a day.</h1>
         <p>Look back at a year of turning up to play.</p>
+        <details id="otherPlayer"><summary>View another player’s public recap</summary>
         <form id="profileForm">
           <label for="npub">Player’s full npub</label
           ><input id="npub" placeholder="npub1…" required /><button>
             Open recap
           </button>
         </form>
+        </details>
         <button id="mine" type="button">Open my recap</button>
+        <a id="recapSignIn" href="/" hidden>Sign in to Word5</a>
         <p id="loadStatus" role="status"></p>
         <p>
-          Anyone can view a public recap. To open yours, use the same browser
-          where you play or paste your npub.
+          Your recap opens automatically using the account signed in to Word5.
+          Shared links still open the player they refer to.
         </p>
       </section>
       <div id="story" hidden>
@@ -57,11 +60,11 @@
           </p>
         </details>
       </div>
-      <footer>Preview 20261204-birthday-preview-4</footer>
+      <footer>Preview 20261205-birthday-preview-5</footer>
     </main>
     <script src="/js/amber-signer.js?v=20261111-6"></script>
     <script src="/js/anniversary-session.js?v=4"></script>
     <script src="/js/nostr-signers.js?v=20261111-6"></script>
-    <script src="/js/anniversary.js?v=4" type="module"></script>
+    <script src="/js/anniversary.js?v=5" type="module"></script>
   </body>
 </html>
