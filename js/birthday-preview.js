@@ -39,7 +39,7 @@
   // Preserve every Players surface while naming the choices by their purpose.
   const labels = {social:'Posts',follows:'Duels',top:'Streaks',scores:'Scores',league:'Leagues'};
   document.querySelectorAll('[data-tab]').forEach(el => { if (labels[el.dataset.tab]) el.textContent = labels[el.dataset.tab]; });
-  document.querySelectorAll('.app-version').forEach(el => { el.textContent = 'Word5 20261205-release-1'; });
+  document.querySelectorAll('.app-version').forEach(el => { el.textContent = 'Word5 20261205-release-2'; });
   const header = document.querySelector('.header-right');
   if (header && !document.getElementById('helpBtn')) {
     const help = document.createElement('a');help.href='index.html#help';help.className='nav-link';help.textContent='?';help.setAttribute('aria-label','How to play');header.append(help);
