@@ -37,3 +37,10 @@ test('account change during upload approval prevents the upload',async()=>{
  let active=true,calls=0;const hash=await sha256(blob);
  await expect(uploadRecapCard({blob,hash,pubkey,verifyEvent,signer:{signEvent:async event=>{active=false;return finalizeEvent(event,secret)}},assertCurrent:()=>{if(!active)throw Error('account changed')},fetch:async()=>{calls++;throw Error('must not write')}})).rejects.toThrow('account changed');expect(calls).toBe(0);
 });
+
+test('share percentages use all recorded games and modal guesses preserve ties',async()=>{
+ const {recapShareStats}=await import('../js/anniversary-card.js');
+ expect(recapShareStats({games:10,wins:8,distribution:{3:3,4:3,6:2,X:2}})).toEqual({common:'3 / 4',almostLost:'20%',winRate:'80%'});
+ expect(recapShareStats({games:0,wins:0,distribution:{}})).toEqual({common:'—',almostLost:'—',winRate:'—'});
+ expect(recapShareStats({games:2,wins:0,distribution:{X:2}})).toEqual({common:'—',almostLost:'0%',winRate:'0%'});
+});

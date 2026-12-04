@@ -1,3 +1,10 @@
+export function recapShareStats(recap) {
+  const counts = [1,2,3,4,5,6].map(n => Number(recap.distribution?.[n] || 0));
+  const max = Math.max(...counts);
+  const common = max ? counts.flatMap((count,i) => count === max ? [i+1] : []).join(' / ') : '—';
+  const percent = n => recap.games ? Math.round(n / recap.games * 100) + '%' : '—';
+  return { common, almostLost:percent(counts[5]), winRate:percent(recap.wins) };
+}
 // Code-drawn public recap card. No private game state or remote images are read.
 export function drawRecapCard(recap, document = globalThis.document) {
   const canvas = document.createElement('canvas');
@@ -12,7 +19,8 @@ export function drawRecapCard(recap, document = globalThis.document) {
   c.fillStyle = '#9333ea'; c.fillRect(0, 0, 12, 630);
   text('YOUR YEAR IN WORD5 · 2026', 64, 65, 1070, 27, '#c4b5fd');
   text(recap.player.name, 64, 135, 1070, 46);
-  const stats = [[recap.games, 'recorded games'], [recap.wins, 'wins'], [recap.games ? Math.round(recap.wins / recap.games * 100) + '%' : '—', 'win rate']];
+  const summary = recapShareStats(recap);
+  const stats = [[summary.common, 'most common guesses'], [summary.almostLost, 'almost lost · guess 6'], [summary.winRate, 'win rate']];
   stats.forEach(([value,label], i) => {
     const x = 64 + i * 360;
     c.fillStyle = '#25212c'; c.fillRect(x, 175, 336, 135);
@@ -22,14 +30,14 @@ export function drawRecapCard(recap, document = globalThis.document) {
   text('YOUR WORD5 TWIN', 64, 370, 1070, 23, '#c4b5fd');
   if (recap.twin) {
     text(recap.twin.player.name, 64, 425, 1070, 40);
-    text(`Same result on ${recap.twin.same} of ${recap.twin.shared} shared puzzles`, 64, 474, 1070, 28, '#d4d0dc', '500');
+
   } else {
     text('Still waiting for your match', 64, 425, 1070, 38);
-    text('A twin needs at least 30 shared recorded puzzles.', 64, 474, 1070, 27, '#d4d0dc', '500');
+
   }
-  text(`Recovered public results · snapshot ${recap.cutoff.slice(0,10)}`, 64, 555, 1070, 22, '#aaa6b4', '500');
+
   text('One word a day. A year of showing up.', 64, 595, 1070, 23, '#c4b5fd');
-  const alt = `${recap.player.name}'s year in Word5: ${recap.games} recorded games, ${recap.wins} wins.${recap.twin ? ` Word5 twin: ${recap.twin.player.name}; same result on ${recap.twin.same} of ${recap.twin.shared} shared puzzles.` : ' No twin with 30 shared puzzles yet.'} Public snapshot ${recap.cutoff.slice(0,10)}.`;
+  const alt = `${recap.player.name}'s year in Word5: most common guesses ${summary.common}, almost lost (guess 6) ${summary.almostLost}, win rate ${summary.winRate}.${recap.twin ? ` Word5 twin: ${recap.twin.player.name}.` : ' Still waiting for your match.'}`;
   return { canvas, alt, width:1200, height:630 };
 }
 export const pngBlob = canvas => new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('Could not generate share card.')), 'image/png'));

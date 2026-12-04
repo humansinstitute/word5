@@ -1,4 +1,4 @@
-import { drawRecapCard, pngBlob, sha256, uploadRecapCard, verifySignedEvent } from './anniversary-card.js?v=6';
+import { recapShareStats, drawRecapCard, pngBlob, sha256, uploadRecapCard, verifySignedEvent } from './anniversary-card.js?v=7';
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
     String(s ?? "").replace(
@@ -136,7 +136,8 @@ async function open(value) {
     $("playerName").textContent = recap.player.name;
     $("about").textContent =
       `${recap.source} Period: ${recap.from.slice(0, 10)} through ${recap.cutoff.slice(0, 10)}, captured ${recap.cutoff}. ${recap.recordedPlayers} recorded profiles. No solution words or private synced games are used.`;
-    shareText = `My year in Word5: ${recap.wins} wins in ${recap.games} recorded games. One word a day.\n${location.href}\n#Word5`;
+    const stats = recapShareStats(recap);
+    shareText = `My year in Word5: most common guesses ${stats.common} · Almost lost (guess 6) ${stats.almostLost} · Win rate ${stats.winRate}.${recap.twin ? `\nMy Word5 twin: nostr:${recap.twin.player.npub}` : ''}\n${location.href}\n#Word5`;
     index = 0;
     friend = null;
     followState = null;
@@ -375,12 +376,14 @@ function setupShare() {
       cardUploaded = true;
       status("Card verified. Approve the Nostr post with your signer…");
       const link = location.href;
-      const fullContent = [content, ...(content.includes(link) ? [] : [link]), image.url].join("\n\n");
+      const twinMention = recap.twin ? `nostr:${recap.twin.player.npub}` : '';
+      const fullContent = [content, ...(twinMention && !content.includes(twinMention) ? [`My Word5 twin: ${twinMention}`] : []), ...(content.includes(link) ? [] : [link]), image.url].join("\n\n");
       const unsigned = {
         kind: 1,
         created_at: Math.floor(Date.now() / 1000),
         tags: [
           ["t", "Word5"],
+          ...(recap.twin ? [["p", recap.twin.player.pubkey]] : []),
           ["r", link],
           ["imeta", "url " + image.url, "m image/png", "dim 1200x630", "x " + image.hash, "size " + image.size, "alt " + asset.alt],
         ],

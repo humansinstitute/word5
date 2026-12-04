@@ -275,6 +275,8 @@ try {
     check(uploadAttempts === attempts, "relay retry reuses verified upload");
     const posts = await page.evaluate(() => window.__publications);
     check(posts.length === 2 && posts[0].id === posts[1].id, "relay retry uses same signed post");
+    check(posts[1].tags.some(tag => tag[0] === 'p' && tag[1] === friend.pubkey), 'post tags twin pubkey');
+    check(posts[1].content.includes(`nostr:${friend.npub}`), 'post mentions twin even with edited draft');
     const meta = posts[1].tags.find(tag => tag[0] === 'imeta');
     check(posts[1].content.startsWith('Edited anniversary post') && posts[1].content.includes(page.url()) && posts[1].content.includes(meta.find(value => value.startsWith('url ')).slice(4)), "post includes edited text recap link and exact image URL");
     check(meta.includes('m image/png') && meta.includes('dim 1200x630'), "image metadata provides type and dimensions");
@@ -301,7 +303,7 @@ try {
     );
     await page.locator('[data-slide="6"]').click();
     await page.locator('#shareCard canvas').waitFor();
-    check((await page.locator('#shareCard canvas').getAttribute('aria-label'))?.includes('No twin'), 'card honestly handles no twin');
+    check((await page.locator('#shareCard canvas').getAttribute('aria-label'))?.includes('Still waiting'), 'card honestly handles no twin');
     await page.goto(`${server.url}anniversary/npub1invalid`);
     await page.waitForFunction(() =>
       document.getElementById("loadStatus").textContent.includes("valid"),
