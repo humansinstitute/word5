@@ -1,0 +1,66 @@
+// Shared presentation only. No events, identities or remote data are created here.
+(() => {
+  const ribbon = document.getElementById('birthdayRibbon');
+  if (ribbon) {
+    ribbon.hidden = localStorage.getItem('word5-birthday-preview-dismissed') === '1';
+    document.getElementById('dismissBirthday').onclick = () => {
+      ribbon.hidden = true; localStorage.setItem('word5-birthday-preview-dismissed', '1');
+    };
+  }
+  const closeResult = () => document.getElementById('resultModal')?.classList.remove('visible');
+  document.getElementById('resultClose')?.addEventListener('click', closeResult);
+  const score = document.getElementById('scoreStatus'), retry = document.getElementById('retryScoreBtn');
+  if (score && retry) {
+    const update = () => { retry.hidden = !/pending|failed|error|not saved|unavailable|could not sign/i.test(score.textContent); };
+    new MutationObserver(update).observe(score, { childList:true,subtree:true,characterData:true }); update();
+  }
+  // Preserve every Players surface while naming the choices by their purpose.
+  const labels = {social:'Posts',follows:'Duels',top:'Streaks',scores:'Scores',league:'Leagues'};
+  document.querySelectorAll('[data-tab]').forEach(el => { if (labels[el.dataset.tab]) el.textContent = labels[el.dataset.tab]; });
+  document.querySelectorAll('.app-version').forEach(el => { el.textContent = 'Preview 20261204-birthday-preview-1'; });
+  const header = document.querySelector('.header-right');
+  if (header && !document.getElementById('helpBtn')) {
+    const help = document.createElement('a');help.href='index.html#help';help.className='nav-link';help.textContent='?';help.setAttribute('aria-label','How to play');header.append(help);
+  }
+  if (location.hash === '#help') document.getElementById('helpModal')?.classList.add('visible');
+  // Apply dialog semantics and keyboard handling to existing modal implementations.
+  const ids = ['resultModal','nostrPostConfirmModal','helpModal','keysModal','streakModal','profileModal','loginChooserModal','nsecLoginModal','bunkerModal'];
+  const open = el => el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+  let top = null, returnFocus = new WeakMap();
+  function refresh() {
+    const visible = ids.map(id => document.getElementById(id)).filter(open);
+    visible.forEach(el => {
+      const card = el.firstElementChild;
+      if (card && !card.hasAttribute('role')) { card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',card.querySelector('h2,h3')?.textContent || el.id.replace('Modal','')); }
+    });
+    const next = visible.sort((a,b) => (Number(getComputedStyle(a).zIndex)||0)-(Number(getComputedStyle(b).zIndex)||0)).at(-1);
+    if (next === top) return;
+    const previous = top; top = next;
+    if (previous && !open(previous)) {
+      const target = returnFocus.get(previous);
+      if (open(target)) target.focus?.();
+      // Existing confirmation handlers restore their opener synchronously.
+      if (next?.contains(document.activeElement)) return;
+    }
+    if (next) {
+      returnFocus.set(next, document.activeElement);
+      [...next.querySelectorAll('button,input,summary')].find(el => !el.disabled && open(el))?.focus();
+    }
+  }
+  new MutationObserver(refresh).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','style']});
+  document.addEventListener('keydown',e => {
+    if (!top) return;
+    if(e.key==='Escape') {
+      e.preventDefault();e.stopImmediatePropagation();
+      const close = top.querySelector('#nostrPostCancelBtn,button[id$="Close"],button[id$="CloseBtn"],#resultClose');
+      close?.click();
+    } else if(e.key==='Tab') {
+      const targets = [...top.querySelectorAll('button,a[href],input,textarea,summary,[tabindex="0"]')].filter(el => !el.disabled && open(el));
+      if(!targets.length)return;
+      const first=targets[0], last=targets.at(-1);
+      if(e.shiftKey && (document.activeElement===first || !top.contains(document.activeElement))) { e.preventDefault();last.focus(); }
+      else if(!e.shiftKey && (document.activeElement===last || !top.contains(document.activeElement))) { e.preventDefault();first.focus(); }
+    }
+  },true);
+  refresh();
+})();

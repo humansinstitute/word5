@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-word5.png">
   <link rel="shortcut icon" type="image/png" sizes="512x512" href="assets/icon-word5.png">
@@ -109,26 +109,30 @@
     }
   </style>
   <link rel="stylesheet" href="assets/profile-reader.css?v=20261119-2">
+  <link rel="stylesheet" href="assets/birthday-preview.css?v=20261204-1">
+  <script src="js/birthday-preview.js?v=20261204-birthday-preview-1" defer></script>
 </head>
 <body>
   <div class="header">
     <div class="header-left">
       <button id="nostrAvatarBubble" class="avatar-bubble" aria-label="Menu">☰</button>
       <div id="nostrAvatarDropdown" class="avatar-dropdown">
+        <div class="menu-group-label">You</div>
         <div id="nostrAvatarLabel" class="avatar-label">Session: loading…</div>
-        <button id="loginNostrBtn" class="nostr-btn" style="background:#9333ea;">Login Nostr</button>
-        <button id="profileOpenBtn" class="nostr-btn">My Profile</button>
-        <button id="keysNewPlayerBtn" class="nostr-btn">New Player</button>
-        <button id="checkStreakBtn" class="nostr-btn" style="background:#9333ea;margin-top:8px;">Check my streak</button>
-        <button id="menuDonateBtn" class="nostr-btn" style="background:#f97316;margin-top:4px;">Donate ⚡</button>
-        <div class="app-version">Daily chat · 20261202-1</div>
+        <button id="loginNostrBtn" class="nostr-btn" style="background:#9333ea;">Sign in</button>
+        <button id="profileOpenBtn" class="nostr-btn">Profile & keys</button>
+        <button id="keysNewPlayerBtn" class="nostr-btn">Switch account</button>
+        <button id="checkStreakBtn" class="nostr-btn" style="background:#9333ea;margin-top:8px;">Stats</button>
+        <div class="menu-group-label">Support</div>
+        <button id="menuDonateBtn" class="nostr-btn" style="background:#f97316;margin-top:4px;">Support Word5 ⚡</button>
+        <div class="app-version">Daily chat · 20261204-birthday-preview-1</div>
       </div>
     </div>
     <div class="title">WORD5</div>
     <div class="header-right">
       <button id="donateBtn" class="nav-link" aria-label="Donate" style="border:none;background:none;padding:6px 8px;font-size:16px;cursor:pointer;">⚡</button>
       <a href="index.html" class="nav-link">Play</a>
-      <a href="social.html" class="nav-link">Social</a>
+      <a href="social.html" class="nav-link">Players</a>
       <a id="chatNav" href="chat.html" class="nav-link active" hidden>Chat</a>
     </div>
   </div>
@@ -152,13 +156,13 @@
   </main>
   <!-- Load nostr modules -->
   <script src="js/amber-signer.js?v=20261111-1"></script>
-  <script src="js/nostr-session.js?v=20261111-1"></script>
+  <script src="js/nostr-session.js?v=20261204-birthday-preview-1"></script>
   <script src="js/nostr-signers.js?v=20261111-1"></script>
   <script src="js/server-history.js?v=20261116-1"></script>
   <script src="js/profile-reader.js?v=20261119-2"></script>
-  <script src="js/nostr-ui.js?v=20261119-2"></script>
+  <script src="js/nostr-ui.js?v=20261204-birthday-preview-1"></script>
   <script src="js/chat-crypto.js?v=20261119-3"></script>
   <script src="js/daily-chat.js?v=20261119-3"></script>
-  <script src="js/bug-reports.js?v=20261202-1"></script>
+  <script src="js/bug-reports.js?v=20261204-birthday-preview-1"></script>
 </body>
 </html>

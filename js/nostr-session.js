@@ -103,6 +103,8 @@
     return player;
   }
 
+  const isSignedIn = () => { const p = load(); return Boolean(p && (["amber", "nip07", "bunker"].includes(p.auth_mode) || p.auth_mode === "session" && (p.imported_at || p.account_created))); };
+
   const exportNsec = () => {
     const p = load();
     if (!p || p.auth_mode !== "session") return null;
@@ -158,6 +160,7 @@
   }
 
   window.NostrSession = {
+    isSignedIn,
     ensurePlayer,
     getPlayer,
     updatePlayer,

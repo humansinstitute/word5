@@ -1574,7 +1574,7 @@ async function subscribeToScores() {
     }));
     const note = document.createElement("p");
     note.style.cssText = "color:#818384;font-size:12px;margin:12px 4px";
-    note.textContent = "Public results only · UTC puzzle days. Historical player reports remain distinct from validated completions.";
+    note.textContent = "Days reset at 00:00 UTC. Historical player reports remain distinct from validated completions.";
     postList.appendChild(note);
     if (!rows.length) {
       const empty = document.createElement("div");

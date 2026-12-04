@@ -704,7 +704,7 @@
       <div id="profileModalCard" style="${MODAL_CARD_STYLE}max-height:80vh;overflow-y:auto;">
         <div class="profile-modal-header">
           <div>
-            <div style="font-weight:700;font-size:18px;">My Profile</div>
+            <div style="font-weight:700;font-size:18px;">Profile & keys</div>
             <div id="profilePubkeyLabel" class="profile-modal-subtle"></div>
           </div>
           <button id="profileModalClose" class="nostr-btn" type="button" style="width:auto;padding:8px 12px;margin:0;">Close</button>
@@ -717,14 +717,14 @@
         <div class="profile-label">Profile picture</div>
         <input id="profilePictureInput" class="profile-file-input" type="file" accept="image/*">
         <input id="profilePictureUrl" class="nostr-input" placeholder="No profile picture yet" readonly>
-        <div class="profile-modal-subtle">Images upload to Primal Blossom before the kind 0 profile is published.</div>
+        <div class="profile-modal-subtle">Picture hosted on Primal Blossom. Saved to your public Nostr profile.</div>
         <div class="profile-actions">
           <button id="profileClearImageBtn" class="nostr-btn" type="button">Clear picture</button>
           <button id="profileSaveBtn" class="nostr-btn" type="button">Save profile</button>
         </div>
         <div id="profileSaveStatus"></div>
         <div style="border-top:1px solid #3a3a3c;margin-top:14px;padding-top:12px;">
-          <div class="profile-label">Stats</div>
+          <details><summary>Advanced: repair stats</summary>
           <div class="profile-modal-subtle">Restore accepted server statistics. Pending private games stay on this device.</div>
           <div class="profile-actions" style="margin-top:10px;">
             <button id="profileRepairBtn" class="nostr-btn" type="button">Repair streak from Nostr</button>
@@ -743,7 +743,7 @@
           <div class="profile-actions" style="margin-top:10px;">
             <button id="profileApplyStatsBtn" class="nostr-btn" type="button">Apply stats correction</button>
           </div>
-          <div id="profileRepairStatus"></div>
+          <div id="profileRepairStatus"></div></details>
         </div>
         <div style="border-top:1px solid #3a3a3c;margin-top:14px;padding-top:12px;">
           <div class="profile-label">Keys</div>
@@ -783,8 +783,8 @@
       <div id="nsecLoginModalCard" style="${MODAL_CARD_STYLE}">
         <div class="profile-modal-header">
           <div>
-            <div style="font-weight:700;font-size:18px;">Password Login</div>
-            <div class="profile-modal-subtle">Paste your nsec private key to log in.</div>
+            <div style="font-weight:700;font-size:18px;">Paste secret key</div>
+            <div class="profile-modal-subtle">Only paste your nsec1 secret key on devices you trust.</div>
           </div>
           <button id="nsecLoginModalClose" class="nostr-btn" type="button" style="width:auto;padding:8px 12px;margin:0;">Close</button>
         </div>
@@ -804,29 +804,29 @@
     loginChooser.innerHTML = `
       <div style="${MODAL_CARD_STYLE}">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-          <div style="font-weight:700;font-size:18px;">Login Nostr</div>
+          <div style="font-weight:700;font-size:18px;">Sign in with Nostr</div>
           <button id="loginChooserClose" class="nostr-btn" type="button" style="width:auto;padding:8px 12px;margin:0;">Close</button>
         </div>
         <div style="font-size:13px;color:#818384;margin-bottom:14px;">Choose how to connect your Nostr identity</div>
         <button id="loginOptAmber" class="nostr-btn" type="button" style="text-align:left;padding:14px 12px;">
-          <div style="font-weight:600;font-size:14px;color:#fff;">Login - Amber (Android)</div>
-          <div style="font-size:11px;color:#818384;margin-top:2px;">Open Amber with NIP-55 · keep your key in the signer</div>
+          <div style="font-weight:600;font-size:14px;color:#fff;">Amber</div>
+          <div style="font-size:11px;color:#818384;margin-top:2px;">Your key stays in Amber</div>
         </button>
         <button id="loginOptExtension" class="nostr-btn" type="button" style="text-align:left;padding:14px 12px;">
-          <div style="font-weight:600;font-size:14px;color:#fff;">Login - Browser Extension</div>
-          <div style="font-size:11px;color:#818384;margin-top:2px;">Use NIP-07 signer (Alby, nos2x, etc.)</div>
+          <div style="font-weight:600;font-size:14px;color:#fff;">Browser extension</div>
+          <div style="font-size:11px;color:#818384;margin-top:2px;">Alby, nos2x and others</div>
         </button>
         <button id="loginOptBunker" class="nostr-btn" type="button" style="text-align:left;padding:14px 12px;">
-          <div style="font-weight:600;font-size:14px;color:#fff;">Login - NSec Bunker</div>
+          <div style="font-weight:600;font-size:14px;color:#fff;">Remote signer (bunker)</div>
           <div style="font-size:11px;color:#818384;margin-top:2px;">Connect a remote signer via NIP-46</div>
         </button>
         <button id="loginOptNsec" class="nostr-btn" type="button" style="text-align:left;padding:14px 12px;">
-          <div style="font-weight:600;font-size:14px;color:#fff;">Login - BYO Nsec</div>
+          <div style="font-weight:600;font-size:14px;color:#fff;">Paste a secret key</div>
           <div style="font-size:11px;color:#818384;margin-top:2px;">Import your own private key</div>
         </button>
         <button id="loginOptAnon" class="nostr-btn" type="button" style="text-align:left;padding:14px 12px;">
-          <div style="font-weight:600;font-size:14px;color:#fff;">Log in Anon</div>
-          <div style="font-size:11px;color:#818384;margin-top:2px;">Generate a new ephemeral key</div>
+          <div style="font-weight:600;font-size:14px;color:#fff;">Create a new Nostr account</div>
+          <div style="font-size:11px;color:#818384;margin-top:2px;">Stored in this browser. Back up your secret key in Profile & keys; losing it loses access.</div>
         </button>
       </div>
     `;
@@ -916,7 +916,9 @@
     });
     $("loginOptAnon")?.addEventListener("click", async () => {
       closeLoginChooser();
+      if (!confirm("Create a browser-held Nostr account? Back up your current secret key in Profile & keys first. Existing games stay stored for their account.")) return;
       await window.NostrSession.resetPlayer();
+      window.NostrSession.updatePlayer({ account_created: Date.now() });
       state.revealed = false;
       showToast("New anonymous session created");
       renderKeys(window.NostrSession.getPlayer());
@@ -1079,6 +1081,19 @@
     ensureProfileManagerUi();
     const modal = $("loginChooserModal");
     if (!modal) return;
+    const card = modal.firstElementChild;
+    let other = $("otherSignInMethods");
+    if (!other) {
+      other = document.createElement("details"); other.id = "otherSignInMethods";
+      other.innerHTML = "<summary>Other ways to sign in</summary>";
+      card.append(other);
+    }
+    const primary = /Android/i.test(navigator.userAgent) ? "loginOptAmber" : window.nostr ? "loginOptExtension" : "loginOptAnon";
+    for (const id of ["loginOptAmber", "loginOptExtension", "loginOptBunker", "loginOptNsec", "loginOptAnon"]) {
+      const button = $(id); button.classList.toggle("signin-primary", id === primary);
+      if (id === primary) card.insertBefore(button, other); else other.append(button);
+    }
+    other.open = false;
     modal.style.display = "flex";
   }
 
@@ -1386,20 +1401,15 @@
   function renderAvatar(player) {
     const bubble = $("nostrAvatarBubble");
     const label = $("nostrAvatarLabel");
-    const mode =
-      player?.auth_mode === "amber"
-          ? "Amber"
-          : player?.auth_mode === "nip07"
-        ? "NIP-07"
-        : player?.auth_mode === "bunker"
-          ? "Bunker"
-          : "Session";
     if (bubble) {
       bubble.textContent = "☰";
     }
-    if (label) label.textContent = `${mode}: ${shortNpub(
+    if (label) label.textContent = `${window.NostrSession?.isSignedIn?.() ? "Signed in" : "Playing as guest"}: ${shortNpub(
       player?.linked_npub || player?.npub
     )}`;
+    const signedIn = window.NostrSession?.isSignedIn?.() === true;
+    if ($("loginNostrBtn")) $("loginNostrBtn").hidden = signedIn;
+    if ($("keysNewPlayerBtn")) $("keysNewPlayerBtn").hidden = !signedIn;
     document.querySelectorAll(".session-only").forEach((el) => {
       el.style.display = player?.auth_mode === "session" ? "" : "none";
     });
@@ -1445,11 +1455,8 @@
     const newPlayerBtn = $("keysNewPlayerBtn");
     if (newPlayerBtn) {
       newPlayerBtn.onclick = async () => {
-        await window.NostrSession.resetPlayer();
-        state.revealed = false;
-        showToast("New session created");
-        renderKeys(window.NostrSession.getPlayer());
-        renderAvatar(window.NostrSession.getPlayer());
+        $("nostrAvatarDropdown")?.classList.remove("open");
+        openLoginChooser();
       };
     }
 

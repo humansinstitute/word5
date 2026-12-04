@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-word5.png">
   <link rel="shortcut icon" type="image/png" sizes="512x512" href="assets/icon-word5.png">
@@ -647,47 +647,45 @@
     }
   </style>
   <link rel="stylesheet" href="assets/profile-reader.css?v=20261119-2">
+  <link rel="stylesheet" href="assets/birthday-preview.css?v=20261204-1">
+  <script src="js/birthday-preview.js?v=20261204-birthday-preview-1" defer></script>
 </head>
 <body>
   <div class="header">
     <div class="header-left">
       <button id="nostrAvatarBubble" class="avatar-bubble" aria-label="Menu">☰</button>
       <div id="nostrAvatarDropdown" class="avatar-dropdown">
+        <div class="menu-group-label">You</div>
+        <div id="nostrAvatarLabel" class="avatar-label">Session: loading…</div>
+        <button id="loginNostrBtn" class="nostr-btn" style="background:#9333ea;">Sign in</button>
+        <button id="profileOpenBtn" class="nostr-btn">Profile & keys</button>
+        <button id="keysNewPlayerBtn" class="nostr-btn">Switch account</button>
+        <button id="menuResultBtn" class="nostr-btn" hidden>Today’s result / Post to Nostr</button>
+        <button id="checkStreakBtn" class="nostr-btn" style="background:#9333ea;margin-top:8px;">Stats</button>
+        <div class="menu-group-label">Settings</div>
         <div class="toggle-row">
           <div>
             <div class="toggle-label">Hard Mode</div>
             <div class="toggle-sublabel">Must use revealed hints</div>
           </div>
           <label class="toggle-switch">
-            <input type="checkbox" id="hardModeToggle">
+            <input type="checkbox" id="hardModeToggle" aria-label="Hard mode: use revealed hints">
             <span class="toggle-slider"></span>
           </label>
         </div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label">Encrypted Sync</div>
-            <div id="playerSyncStatus" class="toggle-sublabel" aria-live="polite">Off · this browser only</div>
-          </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="playerSyncToggle">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-        <div id="nostrAvatarLabel" class="avatar-label">Session: loading…</div>
-        <button id="loginNostrBtn" class="nostr-btn" style="background:#9333ea;">Login Nostr</button>
-        <button id="profileOpenBtn" class="nostr-btn">My Profile</button>
-        <button id="keysNewPlayerBtn" class="nostr-btn">New Player</button>
-        <button id="menuResultBtn" class="nostr-btn" hidden>Today’s result / Post to Nostr</button>
-        <button id="checkStreakBtn" class="nostr-btn" style="background:#9333ea;margin-top:8px;">Check my streak</button>
-        <button id="menuDonateBtn" class="nostr-btn" style="background:#f97316;margin-top:4px;">Donate ⚡</button>
-        <div class="app-version">Version 20261202-1</div>
+        <details class="sync-details"><summary>Sync & recovery</summary>
+          <p id="playerSyncStatus" aria-live="polite">Guest · saved on this device</p>
+          <p>Signed-in games sync automatically with encryption. Local games and backups are kept if sync fails.</p>
+        </details>
+        <button id="menuDonateBtn" class="nostr-btn" style="background:#f97316;margin-top:4px;">Support Word5 ⚡</button>
+        <div class="app-version">Version 20261204-birthday-preview-1</div>
       </div>
     </div>
     <div class="title">WORD5<span id="hardModeIndicator" class="hard-mode-indicator" style="display:none;">*</span></div>
     <div class="header-right">
       <button id="donateBtn" class="nav-link" aria-label="Donate" style="border:none;background:none;padding:6px 8px;font-size:16px;cursor:pointer;">⚡</button>
       <span class="nav-link active">Play</span>
-      <a href="social.html" class="nav-link">Social</a>
+      <a href="social.html" class="nav-link">Players</a>
       <a id="chatNav" href="chat.html" class="nav-link" hidden>Chat</a>
       <button id="helpBtn" class="help-btn" aria-label="How to play">?</button>
     </div>
@@ -695,10 +693,11 @@
 
   <div class="game-container">
     <div class="board-section">
+      <aside id="birthdayRibbon" class="birthday-ribbon">Word5 birthday preview 🎂 <button id="dismissBirthday" aria-label="Dismiss birthday ribbon">×</button></aside>
       <div class="board" id="board"></div>
       <div class="timer" id="timer">Next word in: --:--:--</div>
       <div class="timer-identity" id="timerIdentityLabel" hidden></div>
-      <button id="reopenResultBtn" class="nav-link" style="background:transparent;border:1px solid #9333ea;color:#c084fc;" hidden>View result / Post to Nostr</button>
+      <button id="reopenResultBtn" class="nav-link" style="background:transparent;border:1px solid #9333ea;color:#c084fc;" hidden>Today’s result · Post / Share</button>
     </div>
     <div class="keyboard" id="keyboard"></div>
   </div>
@@ -706,7 +705,8 @@
   <div class="toast-container" id="toasts"></div>
 
   <div class="modal-overlay" id="resultModal">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button id="resultClose" class="dialog-close" aria-label="Close results">×</button>
       <h2 id="modalTitle">Result</h2>
       <p id="modalMessage"></p>
       <div class="word-reveal" id="modalWord"></div>
@@ -725,24 +725,24 @@
         </div>
         <div class="stat">
           <span class="stat-value" id="statMaxStreak">0</span>
-          <span class="stat-label">Max Streak</span>
+          <span class="stat-label">Best streak</span>
         </div>
       </div>
       <div class="next-word">
         <div class="next-word-label">NEXT WORD</div>
         <div class="next-word-timer" id="modalTimer">--:--:--</div>
       </div>
-      <button id="discussGame" type="button">Discuss today’s game</button>
+      <div class="modal-buttons">
+        <button id="postNostrBtn">Post to Nostr</button>
+        <button id="shareBtn">Share</button>
+      </div>
+      <button id="discussGame" type="button">Chat with today’s finishers</button>
       <div id="completionDonate" class="completion-donate">
-        <p>Word5 is a free game, but hosted on real servers. If you find it valuable, please consider donating</p>
+        <p>Free to play, kept alive by players. Chip in ⚡</p>
         <button id="completionDonateBtn">Donate</button>
       </div>
-      <div class="modal-buttons">
-        <button id="shareBtn">Share</button>
-        <button id="postNostrBtn">Post to Nostr</button>
-      </div>
       <div id="postStatus" style="margin-top:8px; font-size:12px; color:#818384;"></div>
-      <button id="retryScoreBtn" class="nostr-btn" type="button">Retry score / restore history</button>
+      <button id="retryScoreBtn" class="nostr-btn" type="button">Retry saving score</button>
       <div id="scoreStatus" aria-live="polite" style="margin-top:6px; font-size:12px; color:#818384;"></div>
     </div>
   </div>
@@ -751,7 +751,7 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="nostrPostConfirmTitle">
       <h2 id="nostrPostConfirmTitle">Post to Nostr?</h2>
       <div id="nostrPostPreview" class="nostr-post-preview"></div>
-      <p class="nostr-post-copy">Your active Nostr signer will be used after you confirm.</p>
+      <p class="nostr-post-copy">Posts your grid and result publicly from your active Nostr account. Your guesses stay private with Word5. Nothing is posted until you confirm.</p>
       <div class="modal-buttons">
         <button id="nostrPostCancelBtn" type="button">Cancel</button>
         <button id="nostrPostConfirmBtn" type="button">Post</button>
@@ -774,7 +774,7 @@
   <div id="keysModal">
     <div id="keysModalInner">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <div style="font-weight:700; font-size:14px;">User | Password</div>
+        <div style="font-weight:700; font-size:14px;">Your keys</div>
         <button id="keysModalClose" class="nostr-btn" style="width:auto; padding:8px 12px; margin:0;">Close</button>
       </div>
       <div id="keysModalNpub"></div>
@@ -784,8 +784,8 @@
       </div>
       <div id="keysModalNote" style="font-size:11px; color:#818384; margin-top:8px;"></div>
       <div style="display:flex; gap:8px; margin-top:10px;">
-        <button id="npubCopyBtn" class="nostr-btn" style="flex:1; margin:0;">Copy Username</button>
-        <button id="keysCopyBtn" class="nostr-btn session-only" style="flex:1; margin:0;">Copy Password</button>
+        <button id="npubCopyBtn" class="nostr-btn" style="flex:1; margin:0;">Copy public key (npub)</button>
+        <button id="keysCopyBtn" class="nostr-btn session-only" style="flex:1; margin:0;">Copy secret key — never share</button>
       </div>
     </div>
   </div>
@@ -814,18 +814,18 @@
   </div>
 
   <script src="js/amber-signer.js?v=20261111-6"></script>
-  <script src="js/nostr-session.js?v=20261111-1"></script>
+  <script src="js/nostr-session.js?v=20261204-birthday-preview-1"></script>
   <script src="js/visit-tracker.js?v=20260930-1"></script>
   <script src="js/nostr-signers.js?v=20261111-6"></script>
   <script src="js/server-history.js?v=20261116-1"></script>
   <script src="js/nostr-post.js?v=20261115-primal"></script>
-  <script src="js/player-sync.js?v=20261111-6"></script>
-  <script src="js/player-sync-browser.js?v=20261115-primal"></script>
+  <script src="js/player-sync.js?v=20261204-birthday-preview-1"></script>
+  <script src="js/player-sync-browser.js?v=20261204-birthday-preview-1"></script>
   <script src="js/profile-reader.js?v=20261119-2"></script>
-  <script src="js/nostr-ui.js?v=20261119-2"></script>
+  <script src="js/nostr-ui.js?v=20261204-birthday-preview-1"></script>
   <script src="js/chat-crypto.js?v=20261115-1"></script>
   <script src="js/daily-chat.js?v=20261119-2"></script>
-  <script src="js/bug-reports.js?v=20261202-1"></script>
+  <script src="js/bug-reports.js?v=20261204-birthday-preview-1"></script>
   <script>
     // Word lists - loaded from external files
     let ANSWERS = [];  // Daily word pool (curated list)
@@ -1490,6 +1490,7 @@
       if (saved) {
         try {
           const data = JSON.parse(saved);
+          if (!data || typeof data !== "object") return;
           state.stats = data.stats || state.stats;
           state.acceptedLifetimeBest = Number(data.acceptedLifetimeBest)||0;
           state.lastCompletedPuzzle = Number(data.lastCompletedPuzzle) || 0;
@@ -1632,7 +1633,7 @@
         showToast(state.hardMode ? 'Hard mode ON' : 'Hard mode OFF');
       });
 
-      const playerSyncToggle = document.getElementById('playerSyncToggle');
+
       const playerSyncStatus = document.getElementById('playerSyncStatus');
       const amberSyncActions = document.createElement('div');
       const resumeSync = document.createElement('button'), saveSync = document.createElement('button');
@@ -1648,15 +1649,19 @@
       saveSync.onclick = () => amberSyncAction(() => word5Sync.saveLocal());
 
       const updateSyncStatus = (detail) => {
-        amberSyncActions.hidden = window.NostrSession?.getPlayer()?.auth_mode !== 'amber';
-        playerSyncToggle.checked = Boolean(detail.enabled);
-        playerSyncStatus.textContent = detail.message || 'Encrypted sync is off';
+        const amber = window.NostrSession?.getPlayer()?.auth_mode === 'amber';
+        resumeSync.hidden = !['error', 'unsupported', 'partial', 'paused'].includes(detail.state);
+        saveSync.hidden = !amber || !detail.enabled;
+        resumeSync.textContent = amber ? 'Resume encrypted sync' : 'Retry encrypted sync';
+        playerSyncStatus.textContent = !window.NostrSession?.isSignedIn?.() && detail.state === 'disabled' ? 'Guest · saved on this device' : detail.message || 'Sync unavailable · local game kept';
         playerSyncStatus.style.color = ['error', 'unsupported', 'partial'].includes(detail.state) ? '#f97316' : '';
       };
+      let syncSetupRevision = 0;
       async function setupPlayerSync() {
+        const revision = ++syncSetupRevision;
         try {
           word5Sync?.dispose?.();
-          word5Sync = await window.Word5PlayerSyncBrowser.create({
+          const controller = await window.Word5PlayerSyncBrowser.create({
             getLocalState: () => ({ periodId: state.periodId, guesses: [...state.guesses], gameOver: state.gameOver,
               hardMode: state.hardMode, settingsUpdatedAt: state.settingsUpdatedAt, gameUpdatedAt: state.gameUpdatedAt }),
             applySettings: (preferences, updatedAt) => {
@@ -1671,23 +1676,18 @@
             },
             onStatus: updateSyncStatus,
           });
-          await word5Sync.init();
-        } catch (error) { updateSyncStatus({ state: 'error', enabled: false, message: error.message || String(error) }); }
+          if (revision !== syncSetupRevision) { controller.dispose(); return; }
+          word5Sync = controller;
+          await controller.init();
+        } catch (error) { if (revision !== syncSetupRevision) return; updateSyncStatus({ state: 'error', enabled: false, message: error.message || String(error) }); }
       }
-      playerSyncToggle.addEventListener('change', async () => {
-        playerSyncToggle.disabled = true;
-        try {
-          if (playerSyncToggle.checked) await word5Sync.enable();
-          else word5Sync.disable();
-        } catch (_) { playerSyncToggle.checked = false; }
-        finally { playerSyncToggle.disabled = false; }
-      });
-      await setupPlayerSync();
+      void setupPlayerSync();
       let syncIdentity = window.NostrSession?.getPlayer()?.linked_pubkey || window.NostrSession?.getPlayer()?.pubkey;
       let syncMode = window.NostrSession?.getPlayer()?.auth_mode;
+      let syncSignedIn = window.NostrSession?.isSignedIn?.();
       window.addEventListener('player-ready', () => {
         const p = window.NostrSession?.getPlayer(); const next = p?.linked_pubkey || p?.pubkey;
-        if (next !== syncIdentity || p?.auth_mode !== syncMode) { syncIdentity = next; syncMode = p?.auth_mode; void setupPlayerSync(); }
+        if (next !== syncIdentity || p?.auth_mode !== syncMode || window.NostrSession?.isSignedIn?.() !== syncSignedIn) { syncIdentity = next; syncMode = p?.auth_mode; syncSignedIn = window.NostrSession?.isSignedIn?.(); void setupPlayerSync(); }
       });
 
       // Background sync stats from Nostr (store promise so win handler can await it)
@@ -1701,7 +1701,7 @@
 
       // Keyboard input
       window.addEventListener('keydown', (e) => {
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || [...document.querySelectorAll('[role=dialog]')].some(el => el.getClientRects().length) || /INPUT|TEXTAREA|SUMMARY/.test(e.target.tagName) || e.target.isContentEditable) return;
 
         if (e.key === 'Enter') {
           handleKey('ENTER');
@@ -1753,8 +1753,14 @@
       }
       function updatePublicationStatus() {
         const posted = savedPublication();
-        postNostrBtn.textContent = posted ? 'Retry score link' : 'Post to Nostr';
-        postStatus.textContent = posted ? 'Already posted to Nostr · retry only links the existing post to your score.' : '';
+        const linked = posted && localStorage.getItem(`word5-publication-linked-${state.periodId}-${gameOwner}`) === posted.id;
+        postNostrBtn.textContent = linked ? 'Posted to Nostr' : posted ? 'Retry score link' : 'Post to Nostr';
+        postStatus.textContent = linked ? 'Posted to Nostr · score linked' : posted ? 'Already posted to Nostr · retry only links the existing post to your score.' : '';
+      }
+      function markPublicationLinked(event) {
+        const period = event.tags.find(tag => tag[0] === 'period')?.[1];
+        if (period && event.pubkey) localStorage.setItem(`word5-publication-linked-${period}-${event.pubkey}`, event.id);
+        updatePublicationStatus();
       }
       window.addEventListener('player-ready', updatePublicationStatus);
       document.getElementById('reopenResultBtn').addEventListener('click', updatePublicationStatus);
@@ -1850,6 +1856,7 @@
           if (saved && posted) {
             try {
               await WORD5_SERVER_API.send('api/publication', posted);
+              markPublicationLinked(posted);
               scoreStatus.textContent = 'Score recorded · Posted to Nostr';
             } catch (error) { console.warn('Publication retry pending:', error); }
           }
@@ -1961,6 +1968,7 @@
             if (account !== gameOwner || period !== state.periodId) return;
             if (saved || state.serverCompleted) {
               await WORD5_SERVER_API.send('api/publication', existing);
+              markPublicationLinked(existing);
               postStatus.textContent = 'Already posted to Nostr · score linked';
             }
           } catch (error) { postStatus.textContent = `Already posted · score link pending: ${error.message || error}`; }
@@ -2036,6 +2044,7 @@
             const saved = await recordCompletedScore();
             if (saved || state.serverCompleted) {
               await WORD5_SERVER_API.send('api/publication', signed);
+              markPublicationLinked(signed);
               scoreStatus.textContent = 'Score recorded · Posted to Nostr';
             }
           } catch (serverError) {

@@ -1,0 +1,41 @@
+/* Shared preview polish; game and protocol surfaces retain their existing contracts. */
+[hidden] { display:none !important; }
+:root { color-scheme:dark; }
+button, a, summary, input { touch-action:manipulation; }
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible { outline:2px solid #d8b4fe;outline-offset:3px; }
+.header { flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid #3a3a3c; }
+.header-right { display:flex;align-items:center;gap:2px; }
+.header .title { color:#fff;font-size:22px;font-weight:800;letter-spacing:.04em; }
+.header .nav-link,.header .help-btn,.header .avatar-bubble { display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box;border-radius:6px; }
+.header .avatar-bubble { background:#262329;border:1px solid #4b4352;color:#fff; }
+.header .nav-link { color:#bcb8c2;padding:8px;font-size:13px; }
+.header .nav-link.active { color:#d8b4fe; }
+#donateBtn,#menuResultBtn { display:none !important; }
+.avatar-dropdown { max-height:80dvh;overflow:auto;min-width:240px; }
+.avatar-dropdown .nostr-btn { background:#29262e !important;min-height:44px; }
+.avatar-label { color:#d4cddd;font-size:12px; }
+.sync-details { border-bottom:1px solid #454047;margin-bottom:12px;font-size:12px;color:#bcb8c2; }
+summary { cursor:pointer;min-height:44px;line-height:44px;color:#e2d9eb; }
+.sync-details p { line-height:1.5; }
+.app-version { font-size:10px;color:#aaa;overflow-wrap:anywhere; }
+.birthday-ribbon { display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:360px;padding:0 10px;box-sizing:border-box;border:1px solid #4d375d;border-radius:8px;background:#231c2b;color:#d8c4e9;font-size:12px;margin-bottom:12px; }
+.birthday-ribbon button { min-width:44px;min-height:44px;background:none;border:0;color:#eee;font-size:22px; }
+.modal { position:relative;max-height:88dvh;overflow:auto; }
+.dialog-close { position:absolute;right:8px;top:4px;min-width:44px;min-height:44px;padding:0 !important;background:transparent !important;font-size:26px !important; }
+#resultModal .modal-buttons { display:flex;flex-direction:column;gap:8px; }
+#resultModal #postNostrBtn { min-height:48px;background:#9333ea;font-size:16px; }
+#resultModal #shareBtn,#resultModal #discussGame,#retryScoreBtn { background:transparent;border:1px solid #62546c;min-height:44px;color:#e0d4ec; }
+#resultModal #discussGame { margin-top:8px; }
+#resultModal .completion-donate button { background:#c2410c; }
+#resultModal #postStatus,#resultModal #scoreStatus,.nostr-post-copy { color:#bcb8c2 !important;line-height:1.5; }
+.signin-primary { background:#6b21a8 !important;border:1px solid #c084fc !important; }
+#loginChooserModal button { min-height:44px; }
+#loginChooserModal details button { width:100%; }
+.tab-bar { display:flex;flex-wrap:wrap;gap:6px;padding:12px;justify-content:center; }
+.tab-bar .tab { flex:0 1 auto;min-height:44px;padding:8px 12px;border-radius:8px;font-size:13px; }
+.visit-count { width:auto;max-width:calc(100% - 24px);margin:12px auto 0;border-radius:20px;font-size:12px;min-height:44px; }
+@media(max-width:480px) { .header { padding:6px;gap:2px; } .header .title { font-size:19px; } .header .nav-link { padding:6px;font-size:12px; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important;transition:none !important;scroll-behavior:auto !important; } }
+
+.menu-group-label { color:#a99bb3;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin:12px 0 6px; }
+.tile.present,.key.present { color:#241309; }

@@ -163,3 +163,67 @@ test("Amber rechecks fresh completion after decrypt and disposal invalidates a f
     expect(h.local.guesses).toEqual([]);
   }
 });
+
+test("signed-in default restores newer remote state before publishing; guest stays local", async () => {
+  const h = harness();
+  const seed = core.createController(h.options);
+  await seed.enable();
+  seed.checkpointSettings(true, 500);
+  seed.checkpointGame(123, ['BRAVE'], true, 500, false);
+  await seed.flush(); seed.dispose();
+  h.storage.removeItem(`word5-sync-enabled:${h.identity.pubkey}`);
+  h.local = { periodId:123, guesses:['APPLE'], gameOver:false, hardMode:false, settingsUpdatedAt:0, gameUpdatedAt:100 };
+  const count = h.events.length;
+  const guest = core.createController(h.options);
+  await guest.init();
+  expect(guest.isEnabled()).toBe(false);
+  expect(h.local.guesses).toEqual(['APPLE']);
+  guest.dispose();
+  const signedIn = core.createController({ ...h.options, defaultEnabled:true });
+  await signedIn.init();
+  expect(signedIn.isEnabled()).toBe(true);
+  expect(h.local.guesses).toEqual(['BRAVE']);
+  expect(h.events.length).toBe(count);
+  signedIn.dispose();
+});
+
+test("automatic sync never writes before restore succeeds or after account disposal", async () => {
+  for (const dispose of [false, true]) {
+    const h = harness();
+    h.local.guesses = ['APPLE']; h.local.gameUpdatedAt = 100;
+    let release!: () => void, reached!: () => void;
+    const gate = new Promise<void>(r => release = r), waiting = new Promise<void>(r => reached = r);
+    const controller = core.createController({ ...h.options, defaultEnabled:true,
+      fetchEvents:async () => { reached(); await gate; if (!dispose) throw Error('relay unavailable'); return []; } });
+    const work = controller.init(); await waiting;
+    controller.checkpointGame(123, ['BRAVE'], false, 200, false);
+    await controller.flush();
+    expect(h.events).toHaveLength(0);
+    if (dispose) controller.dispose(); release(); await work;
+    expect(h.events).toHaveLength(0);
+    expect(h.local.guesses).toEqual(['APPLE']);
+    expect(controller.isEnabled()).toBe(false);
+    if (!dispose) expect(h.statuses.at(-1)).toMatchObject({state:'error'});
+  }
+});
+
+test('default sync preserves legacy preference and cannot replace undecryptable records', async () => {
+  const h=harness();
+  h.storage.setItem(`word5-sync-enabled:${h.identity.pubkey}`, '0');
+  const seed=core.createController(h.options);await seed.enable();
+  seed.checkpointGame(123,['BRAVE'],false,200,false);await seed.flush();seed.dispose();
+  h.storage.setItem(`word5-sync-enabled:${h.identity.pubkey}`, '0');
+  h.local.guesses=['APPLE'];h.local.gameUpdatedAt=300;
+  const count=h.events.length;
+  let calls=0;
+  const signer={...h.identity.signer,nip44Decrypt:async (pk:string,value:string)=>{
+    if (++calls>1) throw Error('fixture decrypt permission denied');
+    return h.identity.signer.nip44Decrypt(pk,value);
+  }};
+  const controller=core.createController({...h.options,defaultEnabled:true,getSigner:async()=>signer});
+  await controller.init();
+  expect(h.storage.getItem(`word5-sync-enabled:${h.identity.pubkey}`)).toBe('0');
+  expect(controller.isEnabled()).toBe(false);expect(h.local.guesses).toEqual(['APPLE']);
+  expect(h.events.length).toBe(count);expect(h.statuses.at(-1).message).toContain('decrypt permission denied');
+  controller.dispose();
+});

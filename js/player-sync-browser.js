@@ -34,7 +34,10 @@
     }
 
     return window.Word5PlayerSyncCore.createController({
-      ...callbacks, cancelSigner: () => window.AmberSigner?.cancel(), storage: localStorage, verifyEvent, fetchEvents, publishEvent, isServerCompleted,
+      ...callbacks,
+      // Old opt-in flags remain intact; signed-in identities now default on. No key migration.
+      defaultEnabled: window.NostrSession?.isSignedIn?.() === true,
+      cancelSigner: () => window.AmberSigner?.cancel(), storage: localStorage, verifyEvent, fetchEvents, publishEvent, isServerCompleted,
       getSigner: async () => {
         await window.NostrSigners?.ready?.();
         if (!window.NostrSigners) throw new Error("Nostr signer unavailable");

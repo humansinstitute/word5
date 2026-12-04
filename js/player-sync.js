@@ -1,4 +1,4 @@
-// Opt-in encrypted NIP-78 sync for Word5 preferences and unfinished games.
+// Encrypted NIP-78 sync for Word5 preferences and unfinished games.
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -45,14 +45,15 @@
 
   async function decryptLatest({ events, pubkey, d, signer, verifyEvent, validate }) {
     for (const event of selectCandidates(events, pubkey, d, verifyEvent)) {
-      try {
-        const plaintext = await signer.nip44Decrypt(pubkey, event.content);
-        let parsed;
-        try { parsed = JSON.parse(plaintext); } catch (_) { if (signer.mode === "amber") throw new Error("Decrypted record did not match the Word5 schema"); continue; }
-        const valid = validate(parsed);
-        if (valid) return { event, value: valid };
-        if (signer.mode === "amber") throw new Error("Decrypted record did not match the Word5 schema");
-      } catch (error) { if (signer.mode === "amber") throw error; /* Ignore invalid/malformed older-browser records. */ }
+      // Signer cancellation/decryption failure is not an empty remote archive.
+      // Stop restore before any local upload can replace an unreadable record.
+      const plaintext = await signer.nip44Decrypt(pubkey, event.content);
+      let parsed;
+      try { parsed = JSON.parse(plaintext); }
+      catch (_) { if (signer.mode === "amber") throw new Error("Decrypted record did not match the Word5 schema"); continue; }
+      const valid = validate(parsed);
+      if (valid) return { event, value: valid };
+      if (signer.mode === "amber") throw new Error("Decrypted record did not match the Word5 schema");
     }
     return null;
   }
@@ -79,7 +80,7 @@
     const storage = options.storage;
     let pubkey = "", signer = null, enabled = false;
     const timers = new Map(), queued = new Map();
-    let disposed = false, busy = false, interrupted = false;
+    let disposed = false, busy = false, interrupted = false, restored = false;
     const assertActive = () => { if (disposed || interrupted) throw new Error("Sync identity changed; retry with the current account"); };
     const journalKey = () => `word5-amber-sync:${pubkey}`;
     let journal = null;
@@ -209,13 +210,14 @@
 
     async function enable() {
       if (busy) throw new Error("Finish or cancel the current sync action first");
-      busy = true; interrupted = false;
+      busy = true; interrupted = false; restored = false;
       try {
         await resolveSigner();
         await proveNip44();
         enabled = true;
         storage.setItem(enabledKey(pubkey), "1");
         const report = await restore();
+        restored = true;
         try { await publishNewerLocal(report); }
         catch (error) { status("error", `Local game kept · ${error.message || error}`); }
         return report;
@@ -228,13 +230,15 @@
     }
 
     async function init() {
+      restored = false;
       try {
         await resolveSigner();
-        enabled = storage.getItem(enabledKey(pubkey)) === "1";
-        if (signer.mode === "amber") { status("paused", enabled ? "Sync paused · tap Resume encrypted sync" : "Encrypted sync is off · enable to verify Amber encryption"); return null; }
+        enabled = options.defaultEnabled === true || storage.getItem(enabledKey(pubkey)) === "1";
+        if (signer.mode === "amber" && !options.defaultEnabled) { status("paused", enabled ? "Sync paused · tap Resume encrypted sync" : "Encrypted sync is off · enable to verify Amber encryption"); return null; }
         if (!enabled) { status("disabled", "Encrypted sync is off"); return null; }
         await proveNip44();
         const report = await restore();
+        restored = true;
         try { await publishNewerLocal(report); }
         catch (error) { status("error", `Local game kept · ${error.message || error}`); }
         return report;
@@ -256,7 +260,7 @@
     }
 
     async function publish(d, value) {
-      if (!enabled) return null;
+      if (!enabled || !restored) return null;
       if (!signer) await resolveSigner();
       const plaintext = JSON.stringify(value);
       if (containsPrivateMaterial(value)) throw new Error("Refusing to sync private material");
@@ -294,7 +298,7 @@
     }
 
     function queuePublish(d, value) {
-      if (!enabled) return;
+      if (!enabled || !restored) return;
       queued.set(d, value);
       if (signer?.mode === "amber") { status("paused", "Local changes kept · tap Save encrypted state"); return; }
       clearTimeout(timers.get(d));
@@ -312,7 +316,7 @@
         busy = true; interrupted = false;
         try {
           await resolveSigner();
-          if (!enabled) throw new Error("Enable encrypted sync first");
+          if (!enabled || !restored) throw new Error("Restore encrypted sync before saving local state");
           await proveNip44();
           const local = options.getLocalState();
           await publish(SETTINGS_D, makeSettings(local.hardMode, local.settingsUpdatedAt || 0));
