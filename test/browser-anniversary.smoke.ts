@@ -1,6 +1,7 @@
 // Fully isolated browser acceptance: real signed follows, all relay transport intercepted.
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { anniversaryReleaseResponse } from "../src/anniversary-release";
 import { Anniversary } from "../src/anniversary";
 import {
   generateSecretKey,
@@ -37,10 +38,14 @@ const bundle = await Bun.build({
 });
 if (!bundle.success) throw Error("tools fixture build failed");
 const moduleText = await bundle.outputs[0].text();
+const mount = process.env.WORD5_TEST_MOUNT || "/";
 const server = Bun.serve({
   port: 0,
   async fetch(req) {
     const u = new URL(req.url);
+    if (mount !== "/" && u.pathname.startsWith(mount)) u.pathname = "/" + u.pathname.slice(mount.length);
+    const gate = anniversaryReleaseResponse(u.pathname, Date.parse("2026-12-06T00:00:00Z"));
+    if (gate) return gate;
     if (u.pathname === "/tools.js")
       return new Response(moduleText, {
         headers: { "content-type": "text/javascript" },
@@ -79,6 +84,7 @@ const server = Bun.serve({
     });
   },
 });
+const appUrl = new URL(mount, server.url);
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.WORD5_BROWSER_EXECUTABLE
@@ -153,7 +159,7 @@ try {
     const page = await context.newPage(),
       errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(`${server.url}anniversary`);
+    await page.goto(`${appUrl}anniversary`);
     await page.locator("#story:not([hidden])").waitFor();
     check(page.url().endsWith(nip19.npubEncode(owner)), "entry automatically opens signed-in account");
     check(await page.locator("#profileForm").isHidden(), "signed-in entry needs no npub form");
@@ -170,7 +176,7 @@ try {
       player.linked_pubkey = key;
       localStorage.setItem("spiders.nostr.player.v1", JSON.stringify(player));
     }, owner);
-    await page.goto(`${server.url}anniversary/${pete}`);
+    await page.goto(`${appUrl}anniversary/${pete}`);
     await page.locator("#story:not([hidden])").waitFor();
     check(
       (await page.locator("#playerName").textContent())?.length,
@@ -291,7 +297,7 @@ try {
     );
     check(!errors.length, "no runtime errors " + width);
     await page.goto(
-      `${server.url}anniversary/${nip19.npubEncode("e".repeat(64))}`,
+      `${appUrl}anniversary/${nip19.npubEncode("e".repeat(64))}`,
     );
     await page.locator("#story:not([hidden])").waitFor();
     await page.locator("#next").click();
@@ -304,7 +310,7 @@ try {
     await page.locator('[data-slide="6"]').click();
     await page.locator('#shareCard canvas').waitFor();
     check((await page.locator('#shareCard canvas').getAttribute('aria-label'))?.includes('Still waiting'), 'card honestly handles no twin');
-    await page.goto(`${server.url}anniversary/npub1invalid`);
+    await page.goto(`${appUrl}anniversary/npub1invalid`);
     await page.waitForFunction(() =>
       document.getElementById("loadStatus").textContent.includes("valid"),
     );
@@ -313,11 +319,11 @@ try {
       localStorage.clear();
       sessionStorage.setItem("signedOut", "1");
     });
-    await page.goto(`${server.url}anniversary`);
+    await page.goto(`${appUrl}anniversary`);
     await page.locator("#recapSignIn:not([hidden])").waitFor();
     check(await page.locator("#otherPlayer").isVisible(), "signed-out entry offers sign-in and optional public lookup");
     check(await page.locator("#npub").isHidden(), "signed-out entry does not demand an npub");
-    await page.goto(`${server.url}anniversary/${pete}`);
+    await page.goto(`${appUrl}anniversary/${pete}`);
     await page.locator("#story:not([hidden])").waitFor();
     check(
       await page.evaluate(

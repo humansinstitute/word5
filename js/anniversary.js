@@ -35,7 +35,7 @@ const uploadedCards = new Map(), signedPosts = new Map(), postedPosts = new Set(
 const tools = () =>
   (toolsPromise ||= import("https://esm.sh/nostr-tools@2.10.4?bundle"));
 const api = async (path) => {
-  const r = await fetch(path);
+  const r = await fetch(new URL(path.replace(/^\//, ""), document.baseURI));
   const d = await r.json();
   if (!r.ok) throw Error(d.error || "Could not load recap");
   return d;
@@ -130,7 +130,7 @@ async function open(value) {
     if (request !== openRequest) return;
     recap = loaded;
     cardPromise = null;
-    history.replaceState(null, "", "/anniversary/" + recap.player.npub);
+    history.replaceState(null, "", new URL("anniversary/" + recap.player.npub, document.baseURI).pathname);
     $("loader").hidden = true;
     $("story").hidden = false;
     $("playerName").textContent = recap.player.name;
@@ -162,7 +162,7 @@ document.addEventListener("keydown", (e) => {
   if (/INPUT|TEXTAREA/.test(e.target.tagName) || !recap) return;
   if (e.key === "ArrowRight") show(index + 1);
   if (e.key === "ArrowLeft") show(index - 1);
-  if (e.key === "Escape") location.href = "/";
+  if (e.key === "Escape") location.href = document.baseURI;
 });
 async function getFollows(pk) {
   const key = "word5-anniversary-follows:" + pk;
@@ -425,7 +425,7 @@ function setupShare() {
     }
   };
 }
-const selected = location.pathname.match(/^\/anniversary\/([^/]+)\/?$/)?.[1];
+const selected = location.pathname.match(/\/anniversary\/([^/]+)\/?$/)?.[1];
 let ownAccount = !selected;
 let currentAccount;
 function openCurrentAccount() {

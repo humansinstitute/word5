@@ -3,14 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script>
+      // Resolve nested public recap links against the app mount before loading assets.
+      const base = document.createElement('base');
+      base.href = location.pathname.replace(/anniversary(?:\.html|(?:\/.*)?)?$/, '');
+      document.head.append(base);
+    </script>
     <title>Your year in Word5</title>
-    <link rel="icon" href="/assets/icon-word5.png" />
-    <link rel="stylesheet" href="/assets/anniversary.css?v=6" />
+    <link rel="icon" href="assets/icon-word5.png" />
+    <link rel="stylesheet" href="assets/anniversary.css?v=6" />
   </head>
   <body>
     <header>
-      <a href="/">WORD<span>5</span></a
-      ><a href="/" aria-label="Close recap and return to game">Close ×</a>
+      <a href="./">WORD<span>5</span></a
+      ><a href="./" aria-label="Close recap and return to game">Close ×</a>
     </header>
     <main>
       <div class="eyebrow">YOUR YEAR IN WORD5 · 2026</div>
@@ -26,7 +32,7 @@
         </form>
         </details>
         <button id="mine" type="button">Open my recap</button>
-        <a id="recapSignIn" href="/" hidden>Sign in to Word5</a>
+        <a id="recapSignIn" href="./" hidden>Sign in to Word5</a>
         <p id="loadStatus" role="status"></p>
         <p>
           Your recap opens automatically using the account signed in to Word5.
@@ -60,11 +66,11 @@
           </p>
         </details>
       </div>
-      <footer>Preview 20261205-birthday-preview-7</footer>
+      <footer>Word5 20261205-release-1</footer>
     </main>
-    <script src="/js/amber-signer.js?v=20261111-6"></script>
-    <script src="/js/anniversary-session.js?v=4"></script>
-    <script src="/js/nostr-signers.js?v=20261111-6"></script>
-    <script src="/js/anniversary.js?v=7" type="module"></script>
+    <script src="js/amber-signer.js?v=20261111-6"></script>
+    <script src="js/anniversary-session.js?v=4"></script>
+    <script src="js/nostr-signers.js?v=20261111-6"></script>
+    <script src="js/anniversary.js?v=7" type="module"></script>
   </body>
 </html>

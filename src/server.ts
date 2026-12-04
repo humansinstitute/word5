@@ -1,4 +1,5 @@
 import { Anniversary, ANNIVERSARY_BUILD } from "./anniversary";
+import { anniversaryReleaseResponse, anniversaryAvailability } from "./anniversary-release";
 import { PublicReader, READER_BUILD, READER_PATH } from "./public-reader";
 import { existsSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
@@ -140,6 +141,10 @@ const server = Bun.serve({
   port: PORT,
   async fetch(req) {
     const url = new URL(req.url);
+    // URL percent aliases must receive the same gate as canonical static routes.
+    try { url.pathname = decodeURIComponent(url.pathname); } catch { return new Response("Bad path", {status:400}); }
+    const releaseResponse = anniversaryReleaseResponse(url.pathname);
+    if (releaseResponse) return releaseResponse;
     try {
       if (url.pathname.startsWith('/api/bug-reports/')) {
         try { return json(await bugReports.handle(req,url.pathname.split('/').at(-1)!), {headers:{vary:'Authorization'}}); }
@@ -149,7 +154,7 @@ const server = Bun.serve({
       // Page loads and API access also discard expired rooms for anonymous visitors.
       if (url.pathname === "/" || url.pathname.endsWith(".html") || url.pathname.startsWith("/api/")) chat.prune();
       if (url.pathname === "/api/health") {
-        return json({ ok: true, app: "word5-server", anniversary: {build:ANNIVERSARY_BUILD,players:anniversary.players.size,cutoff:anniversary.snapshot.cutoff}, bugReports: BUG_REPORTS_BUILD, calculationContract:CONTRACT,reconciliationBuild:"20261116-1", time: new Date().toISOString(), dailyChat: "word5.chat.v1", dailyChatBuild: "20261116-1", scoreRecap: scoreAnnouncer.status(),
+        return json({ ok: true, app: "word5-server", anniversary: {build:ANNIVERSARY_BUILD,...anniversaryAvailability(),players:anniversary.players.size,cutoff:anniversary.snapshot.cutoff}, bugReports: BUG_REPORTS_BUILD, calculationContract:CONTRACT,reconciliationBuild:"20261116-1", time: new Date().toISOString(), dailyChat: "word5.chat.v1", dailyChatBuild: "20261116-1", scoreRecap: scoreAnnouncer.status(),
           publicReader: { build: READER_BUILD, path: READER_PATH }, publicData: publicDataPublisher.status(),
           socialHistory: { seed: service.bootstrapResult, catchUp: socialHistoryCatchUp } });
       }
