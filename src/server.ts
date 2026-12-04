@@ -1,3 +1,4 @@
+import { Anniversary, ANNIVERSARY_BUILD } from "./anniversary";
 import { PublicReader, READER_BUILD, READER_PATH } from "./public-reader";
 import { existsSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
@@ -13,6 +14,7 @@ import { ScoreAnnouncer, startScoreAnnouncements } from "./score-announcements";
 import { PublicDataPublisher, startPublicDataPublisher } from "./public-data";
 
 const ROOT = resolve(new URL("..", import.meta.url).pathname);
+const anniversary = new Anniversary(await Bun.file(join(ROOT,"assets","word5-anniversary-2026.json")).json());
 const PORT = Number(process.env.PORT || 41005);
 const RELAYS = String(process.env.WORD5_RELAYS || "wss://relay.damus.io,wss://nos.lol,wss://relay.snort.social,wss://relay.primal.net")
   .split(",")
@@ -117,8 +119,8 @@ async function readJson(req: Request) {
 }
 
 function staticResponse(pathname: string): Response {
-  const safePath = pathname === "/" ? "/index.html" : pathname;
-  if (!/^\/(?:index\.html|social\.html|chat\.html|manifest\.webmanifest|assets\/[a-zA-Z0-9][a-zA-Z0-9._-]*|js\/[a-zA-Z0-9][a-zA-Z0-9._-]*)$/.test(safePath)) {
+  const safePath = pathname === "/" ? "/index.html" : /^\/anniversary(?:\/[^/]+)?\/?$/.test(pathname) ? "/anniversary.html" : pathname;
+  if (!/^\/(?:index\.html|anniversary\.html|social\.html|chat\.html|manifest\.webmanifest|assets\/[a-zA-Z0-9][a-zA-Z0-9._-]*|js\/[a-zA-Z0-9][a-zA-Z0-9._-]*)$/.test(safePath)) {
     return new Response("Not found", { status: 404 });
   }
   const filePath = normalize(join(ROOT, safePath));
@@ -147,7 +149,7 @@ const server = Bun.serve({
       // Page loads and API access also discard expired rooms for anonymous visitors.
       if (url.pathname === "/" || url.pathname.endsWith(".html") || url.pathname.startsWith("/api/")) chat.prune();
       if (url.pathname === "/api/health") {
-        return json({ ok: true, app: "word5-server", bugReports: BUG_REPORTS_BUILD, calculationContract:CONTRACT,reconciliationBuild:"20261116-1", time: new Date().toISOString(), dailyChat: "word5.chat.v1", dailyChatBuild: "20261116-1", scoreRecap: scoreAnnouncer.status(),
+        return json({ ok: true, app: "word5-server", anniversary: {build:ANNIVERSARY_BUILD,players:anniversary.players.size,cutoff:anniversary.snapshot.cutoff}, bugReports: BUG_REPORTS_BUILD, calculationContract:CONTRACT,reconciliationBuild:"20261116-1", time: new Date().toISOString(), dailyChat: "word5.chat.v1", dailyChatBuild: "20261116-1", scoreRecap: scoreAnnouncer.status(),
           publicReader: { build: READER_BUILD, path: READER_PATH }, publicData: publicDataPublisher.status(),
           socialHistory: { seed: service.bootstrapResult, catchUp: socialHistoryCatchUp } });
       }
@@ -218,6 +220,9 @@ const server = Bun.serve({
         };
         return json(service.socialHistory.history({ authors, since: parseInteger("since"), until: parseInteger("until"), limit: parseInteger("limit") }));
       }
+      if (url.pathname === "/api/anniversary/roster" && req.method === "GET") return json({players:anniversary.roster,cutoff:anniversary.snapshot.cutoff});
+      if (url.pathname === "/api/anniversary" && req.method === "GET") return json(anniversary.recap(url.searchParams.get("player") || ""));
+      if (url.pathname === "/api/anniversary/compare" && req.method === "GET") return json(anniversary.comparison(url.searchParams.get("player") || "",url.searchParams.get("friend") || ""));
       if (url.pathname === "/api/player-history" && req.method === "GET") {
         return json(service.publicPlayerHistory(url.searchParams.get("pubkey") || ""));
       }

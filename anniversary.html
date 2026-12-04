@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Your year in Word5</title>
+    <link rel="icon" href="/assets/icon-word5.png" />
+    <link rel="stylesheet" href="/assets/anniversary.css?v=4" />
+  </head>
+  <body>
+    <header>
+      <a href="/">WORD<span>5</span></a
+      ><a href="/" aria-label="Close recap and return to game">Close ×</a>
+    </header>
+    <main>
+      <div class="eyebrow">YOUR YEAR IN WORD5 · 2026</div>
+      <section id="loader">
+        <h1>One word a day.</h1>
+        <p>Look back at a year of turning up to play.</p>
+        <form id="profileForm">
+          <label for="npub">Player’s full npub</label
+          ><input id="npub" placeholder="npub1…" required /><button>
+            Open recap
+          </button>
+        </form>
+        <button id="mine" type="button">Open my recap</button>
+        <p id="loadStatus" role="status"></p>
+        <p>
+          Anyone can view a public recap. To open yours, use the same browser
+          where you play or paste your npub.
+        </p>
+      </section>
+      <div id="story" hidden>
+        <p id="playerName"></p>
+        <div id="dots" aria-label="Choose a slide"></div>
+        <article id="slide" aria-live="polite"></article>
+        <nav>
+          <button id="prev">Back</button><span id="position"></span
+          ><button id="next">Next →</button>
+        </nav>
+        <details>
+          <summary>About these figures</summary>
+          <p id="about"></p>
+          <p>
+            These figures describe recovered public results in the recap period,
+            not lifetime totals or a complete record of every game. Missing days
+            are left out. A loss ranks after a six-guess win. The closest match
+            has the highest same-result rate across at least 30 shared puzzles;
+            ties use the smallest average guess difference, then largest
+            overlap, then public key.
+          </p>
+          <p>
+            Prepared once for recorded players. Profiles and public follows may
+            refresh; the game figures stay at the stated cutoff. A player absent
+            from this snapshot receives an empty recap rather than an invented
+            history.
+          </p>
+        </details>
+      </div>
+      <footer>Preview 20261204-birthday-preview-4</footer>
+    </main>
+    <script src="/js/amber-signer.js?v=20261111-6"></script>
+    <script src="/js/anniversary-session.js?v=4"></script>
+    <script src="/js/nostr-signers.js?v=20261111-6"></script>
+    <script src="/js/anniversary.js?v=4" type="module"></script>
+  </body>
+</html>

@@ -1,0 +1,313 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #121213;
+  color: #fff;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header {
+  max-width: 850px;
+  margin: auto;
+  padding: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+header a:first-child {
+  font-weight: 900;
+  letter-spacing: 4px;
+}
+header span,
+em {
+  color: #fb923c;
+  font-style: normal;
+}
+main {
+  max-width: 720px;
+  margin: auto;
+  padding: 24px 22px 48px;
+}
+.eyebrow {
+  font-size: 12px;
+  color: #c4b5fd;
+  letter-spacing: 3px;
+  font-weight: 800;
+}
+h1 {
+  font-size: clamp(36px, 7vw, 64px);
+  line-height: 1.05;
+  letter-spacing: -2px;
+  margin: 28px 0;
+}
+h2 {
+  font-size: clamp(30px, 6vw, 48px);
+  line-height: 1.12;
+  letter-spacing: -1px;
+}
+p {
+  color: #c8c8ce;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.big {
+  font-size: clamp(80px, 18vw, 134px);
+  font-weight: 900;
+  letter-spacing: -7px;
+  color: #fb923c;
+  line-height: 1.1;
+  margin: 30px 0 8px;
+}
+.sub {
+  font-size: 24px;
+  color: white;
+}
+.note {
+  font-size: 13px;
+  color: #a7a7b4;
+}
+button,
+.action {
+  border: 0;
+  border-radius: 9px;
+  background: #9333ea;
+  color: white;
+  padding: 13px 18px;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #fdba74;
+  outline-offset: 3px;
+}
+nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 28px 0;
+}
+article {
+  min-height: 410px;
+  padding-top: 6px;
+}
+#dots {
+  display: flex;
+  gap: 7px;
+  margin: 22px 0;
+}
+#dots button {
+  padding: 0;
+  min-height: 8px;
+  height: 8px;
+  flex: 1;
+  background: #3a3a3c;
+  border-radius: 4px;
+}
+#dots button.active {
+  background: #fb923c;
+}
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin: 30px 0;
+}
+.person {
+  width: 40%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.avatar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 94px;
+  height: 94px;
+  margin: 0 auto 12px;
+  background: #3b235a;
+  border-radius: 50%;
+  font-size: 35px;
+  overflow: hidden;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.stats div {
+  padding: 15px 8px;
+  background: #232026;
+  border-radius: 12px;
+  text-align: center;
+}
+.stats b {
+  font-size: 30px;
+  color: #fb923c;
+  display: block;
+}
+.stats span {
+  font-size: 12px;
+  color: #c8c8ce;
+}
+.bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 9px 0;
+}
+.bar label {
+  width: 12px;
+}
+.bar div {
+  background: #9333ea;
+  border-radius: 5px;
+  padding: 7px 12px;
+  min-width: 40px;
+  font-weight: 700;
+}
+.bar.best div {
+  background: #f97316;
+}
+.chart {
+  max-width: 520px;
+  margin-top: 30px;
+}
+label {
+  display: block;
+  margin: 12px 0 6px;
+  color: #ddd;
+}
+input,
+textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #53535a;
+  background: #202023;
+  color: white;
+  border-radius: 8px;
+  font: inherit;
+}
+textarea {
+  min-height: 160px;
+  resize: vertical;
+}
+form button {
+  margin: 14px 0;
+}
+#mine {
+  background: #343438;
+}
+#friends {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 235px;
+  overflow: auto;
+  margin: 14px 0;
+}
+.friend {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  background: #252228;
+}
+.friend .avatar {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  font-size: 18px;
+  flex: none;
+}
+.friend small {
+  display: block;
+  font-weight: 400;
+  color: #aaa;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.actions button {
+  flex: 1;
+}
+.actions button:first-child {
+  background: #f97316;
+}
+details {
+  border-top: 1px solid #3a3a3c;
+  padding: 20px 0;
+}
+summary {
+  cursor: pointer;
+}
+details p,
+footer {
+  font-size: 12px;
+  color: #a5a5af;
+}
+footer {
+  margin-top: 24px;
+}
+#friendStatus,
+#shareStatus {
+  font-size: 14px;
+}
+#friendComparison:empty {
+  display: none;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 450px) {
+  main {
+    padding-top: 12px;
+  }
+  .pair {
+    gap: 10px;
+  }
+  .avatar {
+    width: 78px;
+    height: 78px;
+  }
+  .stats div {
+    padding: 12px 5px;
+  }
+  .stats b {
+    font-size: 27px;
+  }
+  article {
+    min-height: 390px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
