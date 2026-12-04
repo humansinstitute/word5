@@ -49,3 +49,5 @@ summary { cursor:pointer;min-height:44px;line-height:44px;color:#e2d9eb; }
 #resultModal #discussGame { display:block;box-sizing:border-box;width:100%;min-height:48px;background:#f97316;border:0;color:#17110a;font-size:16px; }
 
 @media(max-width:360px) { .tab-bar { gap:4px;padding:10px 6px; } .tab-bar .tab { font-size:12px; } }
+
+.birthday-ribbon[hidden] { display:none; }

@@ -25,5 +25,5 @@ test('every recap route and raw snapshot stays unavailable with no cached denial
  for(const path of ['/','/index.html','/social.html','/chat.html','/api/day','/api/player-history','/assets/birthday-preview.css'])expect(anniversaryReleaseResponse(path,boundary-1)).toBeNull();
  const status=anniversaryReleaseResponse('/api/anniversary-status',boundary-1)!;
  expect(status.headers.get('cache-control')).toBe('no-store');
- expect(await status.json()).toEqual({available:false,unlockAt:ANNIVERSARY_UNLOCK,serverTime:new Date(boundary-1).toISOString()});
+ expect(await status.json()).toEqual({available:false,birthdayAvailable:false,birthdayEnd:"2026-12-07T00:00:00.000Z",unlockAt:ANNIVERSARY_UNLOCK,serverTime:new Date(boundary-1).toISOString()});
 });

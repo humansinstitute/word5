@@ -1,8 +1,9 @@
 export const ANNIVERSARY_UNLOCK = "2026-12-06T00:00:00.000Z";
+export const BIRTHDAY_END = "2026-12-07T00:00:00.000Z";
 const unlockMs = Date.parse(ANNIVERSARY_UNLOCK);
 
 export function anniversaryAvailability(now = Date.now()) {
-  return { available: now >= unlockMs, unlockAt: ANNIVERSARY_UNLOCK, serverTime: new Date(now).toISOString() };
+  return { available: now >= unlockMs, birthdayAvailable: now >= unlockMs && now < Date.parse(BIRTHDAY_END), birthdayEnd: BIRTHDAY_END, unlockAt: ANNIVERSARY_UNLOCK, serverTime: new Date(now).toISOString() };
 }
 
 // Apply before static routing, including the downloadable snapshot and direct HTML.
