@@ -1,3 +1,4 @@
+import { drawRecapCard, pngBlob, sha256, uploadRecapCard, verifySignedEvent } from './anniversary-card.js?v=6';
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
     String(s ?? "").replace(
@@ -28,7 +29,9 @@ let recap,
   shareText = "",
   toolsPromise,
   generation = 0,
-  openRequest = 0;
+  openRequest = 0,
+  cardPromise = null;
+const uploadedCards = new Map(), signedPosts = new Map(), postedPosts = new Set();
 const tools = () =>
   (toolsPromise ||= import("https://esm.sh/nostr-tools@2.10.4?bundle"));
 const api = async (path) => {
@@ -80,7 +83,7 @@ function slides() {
     () =>
       `<h2>Compare with<br><em>a friend.</em></h2><p id="friendStatus" role="status"></p><button id="loadFollows">Load people I follow</button><div id="picker" hidden><label for="friendSearch">Search your follows who played Word5</label><input id="friendSearch" type="search" placeholder="Name or npub"><div id="friends"></div></div><div id="friendComparison"></div>`,
     () =>
-      `<h2>A small daily ritual.<br><em>Worth sharing.</em></h2><p>Thanks for showing up and playing. Word5 wouldn’t be the same without its players.</p><label for="shareText">Your Nostr post</label><textarea id="shareText">${esc(shareText)}</textarea><div class="actions"><button id="publish">Post to Nostr…</button><button id="copy">Copy link</button><button id="image">Save card</button></div><p id="shareStatus" role="status">Review your text, then approve posting with your signer. Nothing is posted automatically.</p>`,
+      `<h2>A small daily ritual.<br><em>Worth sharing.</em></h2><p>Thanks for showing up and playing. Word5 wouldn’t be the same without its players.</p><div id="shareCard" aria-live="polite"></div><label for="shareText">Your Nostr post</label><textarea id="shareText">${esc(shareText)}</textarea><div class="actions"><button id="publish">Post to Nostr…</button><button id="copy">Copy link</button><button id="image">Save card</button></div><p id="shareStatus" role="status">Review the card and text. Posting uploads this public card to Blossom and includes its image URL and recap link. Nothing is uploaded or posted until you confirm.</p>`,
   ];
 }
 function render() {
@@ -126,6 +129,7 @@ async function open(value) {
     );
     if (request !== openRequest) return;
     recap = loaded;
+    cardPromise = null;
     history.replaceState(null, "", "/anniversary/" + recap.player.npub);
     $("loader").hidden = true;
     $("story").hidden = false;
@@ -305,38 +309,26 @@ function setupShare() {
       status("Copy this link: " + location.href);
     }
   };
-  $("image").onclick = () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1200;
-    canvas.height = 630;
-    const c = canvas.getContext("2d");
-    c.fillStyle = "#121213";
-    c.fillRect(0, 0, 1200, 630);
-    c.fillStyle = "#c4b5fd";
-    c.font = "bold 28px system-ui";
-    c.fillText("YOUR YEAR IN WORD5 · 2026", 70, 90);
-    c.fillStyle = "#fff";
-    c.font = "bold 46px system-ui";
-    c.fillText(recap.player.name.slice(0, 35), 70, 175);
-    c.fillStyle = "#fb923c";
-    c.font = "bold 130px system-ui";
-    c.fillText(String(recap.wins), 70, 335);
-    c.fillStyle = "#fff";
-    c.font = "40px system-ui";
-    c.fillText("wins shared on Nostr", 70, 400);
-    c.fillStyle = "#a7a7b4";
-    c.font = "22px system-ui";
-    c.fillText(
-      "Recovered public games · snapshot " + recap.cutoff.slice(0, 10),
-      70,
-      485,
-    );
-    c.fillText("One word a day. You kept coming back.", 70, 550);
-    const a = document.createElement("a");
-    a.href = canvas.toDataURL("image/png");
-    a.download = "word5-year-2026.png";
-    a.click();
-    status("Card downloaded. Attach it yourself if you want it in your post.");
+  const card = () => cardPromise ||= (async () => {
+    const rendered = drawRecapCard(recap);
+    const blob = await pngBlob(rendered.canvas);
+    return { ...rendered, blob, hash:await sha256(blob) };
+  })();
+  const preview = $("shareCard");
+  $("publish").disabled = true; $("image").disabled = true;
+  void card().then(asset => {
+    if (generation !== version || index !== 6) return;
+    asset.canvas.setAttribute("role", "img"); asset.canvas.setAttribute("aria-label", asset.alt);
+    preview.replaceChildren(asset.canvas);
+    $("publish").disabled = false; $("image").disabled = false;
+  }).catch(error => status(error.message));
+  $("image").onclick = async () => {
+    const asset = await card();
+    if (generation !== version || index !== 6) return;
+    const url = URL.createObjectURL(asset.blob), a = document.createElement("a");
+    a.href = url; a.download = "word5-year-2026.png"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status("Card downloaded. Nothing uploaded or posted.");
   };
   $("publish").onclick = async () => {
     const button = $("publish"),
@@ -352,12 +344,12 @@ function setupShare() {
     }
     if (
       !confirm(
-        "Publish this text publicly to Nostr with your signed-in account?",
+        "Upload the preview card publicly to Blossom and publish it with this text and recap link to Nostr using your signed-in account?",
       )
     )
       return;
     button.disabled = true;
-    let pool;
+    let pool, cardUploaded = false;
     try {
       const signer = await window.NostrSigners.getActiveSigner();
       if (
@@ -367,23 +359,42 @@ function setupShare() {
         identity() !== pk
       )
         throw Error("Signer account changed. Please retry.");
+      const assertCurrent = () => {
+        if (generation !== version || index !== 6 || identity() !== pk) throw Error("Account or recap changed. Further sharing stopped; a confirmed upload or sent post may already be public.");
+      };
       const { SimplePool, verifyEvent } = await tools();
+      const asset = await card(); assertCurrent();
+      const cacheKey = pk + ':' + asset.hash;
+      let image = uploadedCards.get(cacheKey);
+      if (!image) {
+        status("Uploading and verifying your share card…");
+        image = await uploadRecapCard({blob:asset.blob,hash:asset.hash,signer,pubkey:pk,verifyEvent,assertCurrent});
+        uploadedCards.set(cacheKey,image);
+      }
+      assertCurrent();
+      cardUploaded = true;
+      status("Card verified. Approve the Nostr post with your signer…");
+      const link = location.href;
+      const fullContent = [content, ...(content.includes(link) ? [] : [link]), image.url].join("\n\n");
       const unsigned = {
         kind: 1,
         created_at: Math.floor(Date.now() / 1000),
         tags: [
           ["t", "Word5"],
-          ["r", location.href],
+          ["r", link],
+          ["imeta", "url " + image.url, "m image/png", "dim 1200x630", "x " + image.hash, "size " + image.size, "alt " + asset.alt],
         ],
-        content,
+        content:fullContent,
       };
-      const event = await signer.signEvent(unsigned);
+      const postKey = pk + ':' + JSON.stringify([unsigned.tags, fullContent]);
+      if (postedPosts.has(postKey)) { status("Already posted this card and text. Edit the text to make a new post."); return; }
+      let event = signedPosts.get(postKey);
+      if (!event) { event = await signer.signEvent(unsigned); assertCurrent(); verifySignedEvent(event,unsigned,pk,verifyEvent); signedPosts.set(postKey,event); }
       if (
         event.pubkey !== pk ||
-        event.content !== content ||
+        event.content !== fullContent ||
         JSON.stringify(event.tags) !== JSON.stringify(unsigned.tags) ||
         event.kind !== 1 ||
-        event.created_at !== unsigned.created_at ||
         !verifyEvent(event) ||
         identity() !== pk ||
         generation !== version ||
@@ -392,15 +403,19 @@ function setupShare() {
         throw Error(
           "Signer returned a different or invalid event. Nothing was published.",
         );
+      assertCurrent();
       pool = new SimplePool();
+      status("Sending your post with its share card…");
       const results = await Promise.allSettled(pool.publish(RELAYS, event));
+      assertCurrent();
       const count = results.filter((r) => r.status === "fulfilled").length;
-      if (!count) throw Error("No relay accepted the post.");
+      if (!count) throw Error("No relay confirmed the post. Retry will reuse the same signed post.");
+      postedPosts.add(postKey);
       status(
-        `Posted: ${count} relay${count === 1 ? "" : "s"} accepted your post.`,
+        `Posted with your card: ${count} relay${count === 1 ? "" : "s"} accepted your post.`,
       );
     } catch (e) {
-      status(e.message);
+      status((cardUploaded ? "The card is uploaded. " : "") + e.message);
     } finally {
       pool?.close(RELAYS);
       button.disabled = false;

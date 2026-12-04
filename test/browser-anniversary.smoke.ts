@@ -92,6 +92,8 @@ function check(ok: unknown, label: string) {
 }
 try {
   for (const width of [390, 1366]) {
+    let uploadMode = "ok", uploadAttempts = 0;
+    const imageBytes = new Map<string, Buffer>();
     const context = await browser.newContext({
       viewport: { width, height: 900 },
       acceptDownloads: true,
@@ -100,12 +102,31 @@ try {
       r.request().url().startsWith("https://esm.sh/")
         ? r.fulfill({
             contentType: "text/javascript",
-            body: `export * from '${server.url}tools.js';export class SimplePool{querySync(relays,f){return new Promise(resolve=>setTimeout(()=>resolve(f.kinds[0]===3?window.__follows:[]),f.kinds[0]===3?(window.__delayFollows||0):0))}close(){}publish(relays,e){window.__publications.push(e);return relays.map(()=>Promise.resolve('fixture accepted'))}}`,
+            body: `export * from '${server.url}tools.js';export class SimplePool{querySync(relays,f){return new Promise(resolve=>setTimeout(()=>resolve(f.kinds[0]===3?window.__follows:[]),f.kinds[0]===3?(window.__delayFollows||0):0))}close(){}publish(relays,e){window.__publications.push(e);return relays.map(()=>window.__relayFail?Promise.reject(Error('fixture offline')):Promise.resolve('fixture accepted'))}}`,
           })
         : r.request().url().startsWith(String(server.url))
           ? r.continue()
           : r.fulfill({ status: 404, body: "" }),
     );
+    await context.route("https://blossom.primal.net/**", async route => {
+      const request = route.request();
+      if(request.method() === "PUT") {
+        uploadAttempts++;
+        const auth = JSON.parse(Buffer.from(request.headers().authorization.slice(6), 'base64url').toString());
+        check(auth.kind === 24242 && auth.pubkey === owner, "upload auth bound to active signer");
+        const bytes = request.postDataBuffer()!;
+        const hash = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
+        check(auth.tags.some(tag => tag[0] === 'x' && tag[1] === hash), "upload auth binds exact PNG");
+        check(auth.tags.some(tag => tag[0] === 'server' && tag[1] === 'blossom.primal.net'), "upload auth binds server domain");
+        if(uploadMode === "failure") return route.fulfill({status:500,body:"fixture failure"});
+        const url = `https://blossom.primal.net/${hash}.png`;
+        imageBytes.set(url, bytes);
+        return route.fulfill({contentType:'application/json',body:JSON.stringify({url,sha256:uploadMode === 'mismatch' ? 'a'.repeat(64) : hash,size:bytes.length,type:'image/png',uploaded:Math.floor(Date.now()/1000)})});
+      }
+      const bytes = imageBytes.get(request.url());
+      return route.fulfill({status:bytes ? 200 : 404,contentType:'image/png',body:bytes || ''});
+    });
+    await context.exposeFunction('fixtureSign', unsigned => finalizeEvent(unsigned,secret));
     await context.routeWebSocket(/.*/, (socket) => socket.close());
     await context.addInitScript(
       ({ owner, follows }) => {
@@ -205,6 +226,9 @@ try {
     await page.locator('[data-slide="6"]').click();
     await page.waitForTimeout(500);
     check(!errors.length, "late follows response after navigation is harmless");
+    await page.locator("#shareCard canvas").waitFor();
+    check((await page.locator("#shareCard canvas").getAttribute("aria-label"))?.includes("Word5 twin"), "share card includes stats and twin");
+    await page.screenshot({path:resolve(root, `tmp/docs/handoffs/anniversary/card-${width}.png`),fullPage:true});
     await page.locator("#shareText").fill("Edited anniversary post");
     page.once("dialog", (d) => d.dismiss());
     await page.locator("#publish").click();
@@ -229,6 +253,34 @@ try {
       (await downloaded).suggestedFilename() === "word5-year-2026.png",
       "share card export",
     );
+    check(uploadAttempts === 0, "preview download and cancelled/signing-rejected post upload nothing");
+    await page.evaluate(() => { window.nostr.signEvent = window.fixtureSign; });
+    uploadMode = "failure";
+    page.once("dialog", d => d.accept()); await page.locator("#publish").click();
+    await page.waitForFunction(() => document.getElementById("shareStatus").textContent.includes("upload failed"));
+    check((await page.evaluate(() => window.__publications)).length === 0, "failed upload never posts text alone");
+    check(await page.locator("#shareText").inputValue() === "Edited anniversary post", "upload failure preserves edited draft");
+    uploadMode = "mismatch";
+    page.once("dialog", d => d.accept()); await page.locator("#publish").click();
+    await page.waitForFunction(() => document.getElementById("shareStatus").textContent.includes("mismatched"));
+    check((await page.evaluate(() => window.__publications)).length === 0, "mismatched image never posts");
+    uploadMode = "ok";
+    await page.evaluate(() => { window.__relayFail = true; });
+    page.once("dialog", d => d.accept()); await page.locator("#publish").click();
+    await page.waitForFunction(() => document.getElementById("shareStatus").textContent.includes("No relay"));
+    const attempts = uploadAttempts;
+    await page.evaluate(() => { window.__relayFail = false; });
+    page.once("dialog", d => d.accept()); await page.locator("#publish").click();
+    await page.waitForFunction(() => document.getElementById("shareStatus").textContent.includes("Posted with your card"));
+    check(uploadAttempts === attempts, "relay retry reuses verified upload");
+    const posts = await page.evaluate(() => window.__publications);
+    check(posts.length === 2 && posts[0].id === posts[1].id, "relay retry uses same signed post");
+    const meta = posts[1].tags.find(tag => tag[0] === 'imeta');
+    check(posts[1].content.startsWith('Edited anniversary post') && posts[1].content.includes(page.url()) && posts[1].content.includes(meta.find(value => value.startsWith('url ')).slice(4)), "post includes edited text recap link and exact image URL");
+    check(meta.includes('m image/png') && meta.includes('dim 1200x630'), "image metadata provides type and dimensions");
+    page.once("dialog", d => d.accept()); await page.locator("#publish").click();
+    await page.waitForFunction(() => document.getElementById("shareStatus").textContent.includes("Already posted"));
+    check((await page.evaluate(() => window.__publications)).length === 2 && uploadAttempts === attempts, "successful identical post is not duplicated");
     check(
       !(await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,
@@ -247,6 +299,9 @@ try {
       ),
       "missing history honest",
     );
+    await page.locator('[data-slide="6"]').click();
+    await page.locator('#shareCard canvas').waitFor();
+    check((await page.locator('#shareCard canvas').getAttribute('aria-label'))?.includes('No twin'), 'card honestly handles no twin');
     await page.goto(`${server.url}anniversary/npub1invalid`);
     await page.waitForFunction(() =>
       document.getElementById("loadStatus").textContent.includes("valid"),

@@ -311,3 +311,5 @@ footer {
     scroll-behavior: auto !important;
   }
 }
+
+#shareCard canvas { display:block;width:100%;height:auto;border:1px solid #48404f;border-radius:10px;margin:18px 0; }

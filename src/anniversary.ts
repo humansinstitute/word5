@@ -1,5 +1,5 @@
 import { nip19 } from "nostr-tools";
-export const ANNIVERSARY_BUILD = "20261204-birthday-preview-4";
+export const ANNIVERSARY_BUILD = "20261205-birthday-preview-6";
 export type Score = { pubkey: string; periodId: number; result: string };
 export type Snapshot = {
   schema: 1;
