@@ -39,6 +39,8 @@ class GameModel(app: Application): AndroidViewModel(app) {
     var resultOpen by mutableStateOf(false)
     var donationDue by mutableStateOf(false); private set
     private fun openResult() { val count=prefs.getInt("resultDisplays",0)+1;prefs.edit().putInt("resultDisplays",count).apply();donationDue=count%6==0;resultOpen=true }
+    fun birthdayDismissed()=prefs.getBoolean("birthday-dismissed-2026",false)
+    fun dismissBirthday(){prefs.edit().putBoolean("birthday-dismissed-2026",true).apply()}
     fun reopenResult() { if(completed()) openResult() }
     private fun publishedKey(account: String = owner, period: Long = state.current().period) = "published-$account-$period"
     fun publicationActionLabel(): String = if(prefs.contains(publishedKey())) "Posted to Nostr" else if(prefs.contains("publication-$owner-${state.current().period}")) "Retry score link" else "Post to Nostr"

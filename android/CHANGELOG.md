@@ -1,3 +1,11 @@
+## 1.0.14 (15)
+
+- Add native Your year in Word5 with public recap, twin, friend comparison and approved share card.
+- Follow server birthday-week/recap gates; detect the active Amber account automatically.
+- Verify public Blossom card bytes before explicit Nostr posting; preserve cancellation and retry behavior.
+- Clarify Players navigation and make result Post and Close easier to find.
+- Preserve existing Amber-only login, encrypted sync defaults, local games, donations and daily chat.
+
 ## 1.0.13 (14)
 
 - Add native private bug reports: Amber-authenticated creation, own reports, readable status/support threads, manual refresh and player replies.

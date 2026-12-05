@@ -94,6 +94,10 @@ class MainActivity: ComponentActivity() {
     }
 }
 @Composable fun Word5Screen(m: GameModel, share: () -> Unit) {
+    var anniversaryRefresh by remember { mutableIntStateOf(0) }
+    var anniversary by remember { mutableStateOf(AnniversaryStatus()) }
+    var dismissedBirthday by remember { mutableStateOf(m.birthdayDismissed()) }
+    LaunchedEffect(anniversaryRefresh) { while(true) { try { anniversary=AnniversaryStatus.parse(PublicNostr.get("api/anniversary-status")) } catch(e:kotlinx.coroutines.CancellationException){throw e} catch(_:Exception){anniversary=AnniversaryStatus()}; delay(30000) } }
     var menu by remember { mutableStateOf(false) }
     var modal by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("Play") }
@@ -101,7 +105,7 @@ class MainActivity: ComponentActivity() {
     var toast by remember { mutableStateOf("") }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if(event == Lifecycle.Event.ON_RESUME) m.onResume() }
+        val observer = LifecycleEventObserver { _, event -> if(event == Lifecycle.Event.ON_RESUME) { anniversary=AnniversaryStatus();anniversaryRefresh++;m.onResume() } }
         lifecycle.addObserver(observer); onDispose { lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(Unit) { while(true) { delay(1000); now = System.currentTimeMillis(); m.chatTick(); if(now / 1000 % 60 == 0L && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) m.onResume() } }
@@ -138,7 +142,7 @@ class MainActivity: ComponentActivity() {
                     Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(mobile)0.dp else 4.dp)) {
                         Copy("⚡",16,Orange,modifier=Modifier.clickable { menu=false;modal="donate" }.padding(horizontal=8.dp,vertical=6.dp))
                         Copy("Play",if(mobile)12 else 14,if(page=="Play") Purple else Muted,true,Modifier.clickable { page="Play";menu=false }.padding(horizontal=if(mobile)5.dp else 12.dp,vertical=if(mobile)6.dp else 8.dp))
-                        Copy("Social",if(mobile)12 else 14,if(page=="Social") Purple else Muted,true,Modifier.clickable { page="Social";menu=false }.padding(horizontal=if(mobile)5.dp else 12.dp,vertical=if(mobile)6.dp else 8.dp))
+                        Copy("Players",if(mobile)12 else 14,if(page=="Social") Purple else Muted,true,Modifier.clickable { page="Social";menu=false }.padding(horizontal=if(mobile)5.dp else 12.dp,vertical=if(mobile)6.dp else 8.dp))
                         if(page=="Chat")Copy("Chat",12,Purple,true,Modifier.padding(horizontal=5.dp))
                         if(page=="Play")Box(Modifier.size(28.dp).border(2.dp,Border,RoundedCornerShape(50)).clickable { menu=false;modal="help" },contentAlignment=Alignment.Center) { Copy("?",14,Muted,true) }
                     }
@@ -146,6 +150,7 @@ class MainActivity: ComponentActivity() {
                 RuleLine()
                 }
                 if(page=="Play") {
+                    BirthdayBanner(anniversary,dismissedBirthday,{page="Year"},{dismissedBirthday=true;m.dismissBirthday()})
                     Column(Modifier.weight(1f).padding(top=8.dp).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally) {
                         Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(5.dp)) {
                             repeat(6) { row ->
@@ -176,20 +181,22 @@ class MainActivity: ComponentActivity() {
                             }
                         }
                     }
-                } else if(page=="Reports") BugReportsScreen(m){page="Play"} else if(page=="Chat") ChatScreen(m,{menu=!menu}) { page="Play" } else SocialScreen(m, { modal=it }, share)
+                } else if(page=="Year") AnniversaryScreen(m){page="Play"} else if(page=="Reports") BugReportsScreen(m){page="Play"} else if(page=="Chat") ChatScreen(m,{menu=!menu}) { page="Play" } else SocialScreen(m, { modal=it }, share)
             }
             if(menu) {
                 Box(Modifier.fillMaxSize().clickable { menu=false })
                 Column(Modifier.align(Alignment.TopStart).padding(start=(maxWidth-width)/2+8.dp,top=57.dp).width(240.dp).heightIn(max=maxHeight-65.dp).background(Panel,RoundedCornerShape(8.dp)).border(1.dp,Border,RoundedCornerShape(8.dp)).verticalScroll(rememberScrollState()).padding(13.dp)) {
                     if(page=="Chat") {
                         WebButton("Play",Modifier.fillMaxWidth().padding(bottom=6.dp)){menu=false;page="Play"}
-                        WebButton("Social",Modifier.fillMaxWidth().padding(bottom=6.dp)){menu=false;page="Social"}
+                        WebButton("Players",Modifier.fillMaxWidth().padding(bottom=6.dp)){menu=false;page="Social"}
                     }
                     ToggleRow("Hard Mode",if(game.guesses.isEmpty()) "Must use revealed hints" else "Only at puzzle start",m.state.hard,game.guesses.isEmpty() && !m.completed()) { m.toggleHard() }
                     ToggleRow("Encrypted Sync",if(m.publicBusy) "Amber action · tap to cancel" else if(m.owner.isEmpty()) if(m.message.contains("failed")) "Amber unavailable · tap to retry" else "Sign in for automatic backup" else if(!m.syncEnabled) "Paused · tap to resume" else if(m.syncing) "Syncing… · tap to cancel" else if(m.message.startsWith("Encrypted backup")) "Up to date · tap to sync" else "Backup pending · tap to retry",m.owner.isNotEmpty() && m.syncEnabled,m.owner.isNotEmpty() && !m.publicBusy, { if(m.publicBusy || m.syncing)m.cancel() else if(m.owner.isEmpty())m.login() else m.sync(true) }) { m.toggleSync() }
                     Copy(if(m.owner.isEmpty()) "Session: offline player" else "Amber: ${m.owner.take(8)}…${m.owner.takeLast(4)}",12,modifier=Modifier.padding(bottom=10.dp).height(14.dp))
                     WebButton(if(m.owner.isEmpty()) "Login with Amber" else "Switch Amber account",Modifier.fillMaxWidth().padding(bottom=6.dp),color=Purple) { menu=false;m.login() }
                     WebButton("Report a bug",Modifier.fillMaxWidth().padding(bottom=6.dp)) { menu=false;m.resultOpen=false;page="Reports" }
+                    if(anniversary.available) WebButton("Your year in Word5",Modifier.fillMaxWidth().padding(bottom=6.dp),color=Purple){menu=false;m.resultOpen=false;page="Year"}
+                    WebButton("Players",Modifier.fillMaxWidth().padding(bottom=6.dp)){menu=false;m.resultOpen=false;page="Social"}
                     WebButton("My Profile",Modifier.fillMaxWidth().padding(bottom=6.dp)) { menu=false;modal="profile" }
                     WebButton("New Player",Modifier.fillMaxWidth().padding(bottom=6.dp)) { menu=false;modal="new" }
                     if(m.completed()) WebButton("Today’s result / Post to Nostr",Modifier.fillMaxWidth().padding(bottom=6.dp),color=Purple) { menu=false;m.reopenResult() }
@@ -209,17 +216,15 @@ class MainActivity: ComponentActivity() {
                 StatsRow(m); RuleLine()
                 Copy("NEXT WORD",12,Muted,modifier=Modifier.padding(top=16.dp,bottom=4.dp).height(14.dp))
                 Text(countdown,color=Color.White,fontSize=28.sp,fontWeight=FontWeight.Bold,lineHeight=34.sp,style=TextStyle(fontFeatureSettings="tnum"),modifier=Modifier.height(34.dp))
-                WebButton("Discuss today’s game",primary=true,horizontalPadding=24) { m.resultOpen=false;modal="";page="Chat" }
+                WebButton("Discuss today’s game",Modifier.fillMaxWidth(),color=Orange,primary=true,horizontalPadding=24) { m.resultOpen=false;modal="";page="Chat" }
                 if(m.donationDue) { Spacer(Modifier.height(16.dp));RuleLine();Copy("Word5 is a free game, but hosted on real servers. If you find it valuable, please consider donating",14,Muted,modifier=Modifier.padding(vertical=12.dp),align=TextAlign.Center);WebButton("Donate",Modifier.fillMaxWidth(),color=Orange) { modal="donate" } }
-                Row(Modifier.fillMaxWidth().padding(top=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    WebButton("Share",Modifier.weight(1f),primary=true,onClick=share)
-                    WebButton(m.publicationActionLabel(),Modifier.weight(1f),color=Color(0xFF8B5CF6),primary=true) { modal="post" }
-                }
+                WebButton(m.publicationActionLabel(),Modifier.fillMaxWidth().padding(top=16.dp),color=Purple,primary=true) { modal="post" }
+                WebButton("Share",Modifier.fillMaxWidth().padding(top=8.dp),onClick=share)
                 Spacer(Modifier.height(8.dp))
                 WebButton("Retry score / restore history",Modifier.fillMaxWidth(),primary=true) { modal="score" }
                 if(m.publicStatus.isNotEmpty()) Copy(m.publicStatus,12,Muted,modifier=Modifier.padding(top=6.dp),align=TextAlign.Center)
                 if(m.historyNeedsRefresh)Copy("Some earlier corrected streak details need a history refresh.",11,Orange,modifier=Modifier.padding(top=8.dp),align=TextAlign.Center)
-                Spacer(Modifier.height(12.dp))
+                WebButton("Close",Modifier.fillMaxWidth().padding(top=12.dp)){m.resultOpen=false}
             }
         }
         when(modal) {

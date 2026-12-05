@@ -6,8 +6,8 @@ android {
         applicationId = "ai.otherstuff.word5"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.0.13"
+        versionCode = 15
+        versionName = "1.0.14"
         buildConfigField("String", "API_BASE", "\"https://otherstuff.ai/word5/\"")
     }
     buildFeatures { compose = true; buildConfig = true }
