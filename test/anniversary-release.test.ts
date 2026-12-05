@@ -25,5 +25,12 @@ test('every recap route and raw snapshot stays unavailable with no cached denial
  for(const path of ['/','/index.html','/social.html','/chat.html','/api/day','/api/player-history','/assets/birthday-preview.css'])expect(anniversaryReleaseResponse(path,boundary-1)).toBeNull();
  const status=anniversaryReleaseResponse('/api/anniversary-status',boundary-1)!;
  expect(status.headers.get('cache-control')).toBe('no-store');
- expect(await status.json()).toEqual({available:false,birthdayAvailable:false,birthdayEnd:"2026-12-07T00:00:00.000Z",unlockAt:ANNIVERSARY_UNLOCK,serverTime:new Date(boundary-1).toISOString()});
+ expect(await status.json()).toEqual({available:false,birthdayAvailable:false,birthdayEnd:"2026-12-13T00:00:00.000Z",unlockAt:ANNIVERSARY_UNLOCK,serverTime:new Date(boundary-1).toISOString()});
+});
+
+test('birthday banner stays for exactly one UTC week while recap remains open',()=>{
+ expect(anniversaryAvailability(Date.parse('2026-12-05T23:59:59.999Z')).birthdayAvailable).toBe(false);
+ for(const instant of ['2026-12-06T00:00:00.000Z','2026-12-07T12:00:00.000Z','2026-12-12T23:59:59.999Z'])expect(anniversaryAvailability(Date.parse(instant)).birthdayAvailable).toBe(true);
+ const after=anniversaryAvailability(Date.parse('2026-12-13T00:00:00.000Z'));
+ expect(after.birthdayAvailable).toBe(false);expect(after.available).toBe(true);
 });

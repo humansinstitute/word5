@@ -1,5 +1,5 @@
 export const ANNIVERSARY_UNLOCK = "2026-12-06T00:00:00.000Z";
-export const BIRTHDAY_END = "2026-12-07T00:00:00.000Z";
+export const BIRTHDAY_END = "2026-12-13T00:00:00.000Z";
 const unlockMs = Date.parse(ANNIVERSARY_UNLOCK);
 
 export function anniversaryAvailability(now = Date.now()) {

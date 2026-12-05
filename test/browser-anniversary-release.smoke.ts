@@ -14,7 +14,7 @@ const tools=await bundle.outputs[0].text();
 const pete='npub1jss47s4fvv6usl7tn6yp5zamv2u60923ncgfea0e6thkza5p7c3q0afmzy';
 function check(ok:any,label:string){if(!ok)throw Error(label);console.log('PASS',label);}
 try {
- for(const [label,time,available] of [['before','2026-12-05T23:59:59.999Z',false],['at','2026-12-06T00:00:00.000Z',true],['after','2026-12-06T00:00:00.001Z',true],['ended','2026-12-07T00:00:00.000Z',true]] as const){
+ for(const [label,time,available] of [['before','2026-12-05T23:59:59.999Z',false],['at','2026-12-06T00:00:00.000Z',true],['after','2026-12-06T00:00:00.001Z',true],['ended','2026-12-13T00:00:00.000Z',true]] as const){
   const clock=join(temp,`${label}.ts`);await Bun.write(clock,`Date.now=()=>${Date.parse(time)};`);
   const reserve=Bun.serve({port:0,fetch:()=>new Response('')});const port=reserve.port;reserve.stop(true);
   const child=Bun.spawn([process.execPath,'--preload',clock,'src/server.ts'],{cwd:root,env:{PATH:process.env.PATH!,PORT:String(port),WORD5_DB_PATH:join(temp,`${label}.sqlite`),WORD5_RELAYS:',',GAMESTR_RELAYS:','},stdout:Bun.file(join(evidence,`server-${label}.log`)),stderr:Bun.file(join(evidence,`server-${label}-error.log`))});
@@ -39,7 +39,7 @@ try {
      const page=await context.newPage();
      await page.goto(base);await page.waitForTimeout(600);
      check((await page.locator('[data-anniversary-entry]').count())===(available?2:0),`${label} ${mount} ${width}px ribbon and account entries`);
-     check(await page.locator('#birthdayRibbon').isVisible()===(available && label!=='ended'),'birthday ribbon only visible on Dec6 UTC');
+     check(await page.locator('#birthdayRibbon').isVisible()===(available && label!=='ended'),'birthday ribbon visible during birthday week only');
      if(available){
       check(await page.locator('[data-anniversary-entry]').first().evaluate((el:any)=>el.href)===(base+'anniversary'),'entry preserves mount');
       await page.goto(base+`anniversary/${pete}`);await page.waitForSelector('#story:not([hidden])');
