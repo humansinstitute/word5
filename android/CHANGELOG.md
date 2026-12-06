@@ -1,3 +1,9 @@
+## 1.0.16 (17)
+
+- Keep yearly recap sharing status independent from daily results.
+- Show card upload, Amber approval and relay progress, with explicit recap retry, timeout and cancellation messages.
+- Confirm the recap event only after relay acceptance; preserve the same signed event on unchanged retries and reset success after editing.
+
 ## 1.0.14 (15)
 
 - Add native Your year in Word5 with public recap, twin, friend comparison and approved share card.

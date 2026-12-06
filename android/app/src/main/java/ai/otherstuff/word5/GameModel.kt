@@ -26,6 +26,7 @@ class GameModel(app: Application): AndroidViewModel(app) {
     var syncEnabled by mutableStateOf(true); private set
     var notice by mutableStateOf(""); private set
     var noticeSerial by mutableIntStateOf(0); private set
+    val recapPublishing = RecapPublishing()
     var publicStatus by mutableStateOf(""); private set
     var publicBusy by mutableStateOf(false); private set
     val correctionPublicationPending get() = owner.isNotEmpty() && prefs.contains("correction-publish-$owner")
@@ -97,7 +98,7 @@ class GameModel(app: Application): AndroidViewModel(app) {
             try {
                 val key = amber.login()
                 ensureActive(); check(operation == token)
-                clearChat("Account changed. Finish today’s puzzle to join chat."); generation++; owner = key; bugReports.accountChanged(); prefs.edit().putString("owner", key).apply(); load(); refreshProfile()
+                clearChat("Account changed. Finish today’s puzzle to join chat."); generation++; owner = key; recapPublishing.reset(); bugReports.accountChanged(); prefs.edit().putString("owner", key).apply(); load(); refreshProfile()
                 message = if(syncEnabled) "Connected with Amber. Restoring encrypted backup…" else "Encrypted sync paused. Tap status to resume."
             } catch(e: CancellationException) { throw e }
             catch(_: Exception) { message = "Amber sign in failed or was cancelled. Install/unlock Amber and retry.";notify("Amber sign in cancelled or unavailable") }
@@ -107,11 +108,11 @@ class GameModel(app: Application): AndroidViewModel(app) {
     }
     fun signOut() {
         clearChat("Sign in with Amber to join daily chat.")
-        publicJob?.cancel(); publicBusy = false; publicStatus = ""
+        recapPublishing.cancel(); publicJob?.cancel(); publicBusy = false; publicStatus = ""
         generation++; operation++; syncJob?.cancel(); amber.cancel(); syncing = false
-        owner = ""; bugReports.accountChanged(); prefs.edit().remove("owner").apply(); load(); message = "Signed out. Account save retained on this device."
+        owner = ""; recapPublishing.reset(); bugReports.accountChanged(); prefs.edit().remove("owner").apply(); load(); message = "Signed out. Account save retained on this device."
     }
-    fun cancel() { if(bugReports.busy)bugReports.cancel();if(chatBusy)cancelChat();val wasPublic=publicBusy;operation++; syncJob?.cancel(); publicJob?.cancel(); amber.cancel(); syncing = false; publicBusy = false; amber.interactive = false; message = "Sync cancelled. Local game kept; tap Retry.";if(wasPublic)publicStatus="Action cancelled. Local save kept." }
+    fun cancel() { if(bugReports.busy)bugReports.cancel();if(chatBusy)cancelChat();val wasPublic=publicBusy;val wasRecap=recapPublishing.busy;recapPublishing.cancel();operation++; syncJob?.cancel(); publicJob?.cancel(); amber.cancel(); syncing = false; publicBusy = false; amber.interactive = false; message = "Sync cancelled. Local game kept; tap Retry.";if(wasPublic&&!wasRecap)publicStatus="Action cancelled. Local save kept." }
     fun toggleHard() {
         if(state.current().guesses.isNotEmpty() || completed()) { message = "Hard mode can change before your first guess."; return }
         val hard = !state.hard
@@ -205,17 +206,25 @@ class GameModel(app: Application): AndroidViewModel(app) {
             catch(e:CancellationException){throw e}catch(_:Exception){ /* Keep the local identity. */ }
         }
     }
-    fun publicAction(action: suspend (String) -> String) {
-        if(owner.isEmpty()) { notify("Sign in with Amber first"); return }
-        if(syncing || publicBusy || chatBusy || bugReports.busy) { notify("Wait for the current action to finish"); return }
+    fun publicAction(action: suspend (String) -> String) = runPublicAction(null,action)
+    fun recapAction(action: suspend (String) -> String) = runPublicAction(recapPublishing,action)
+    private fun runPublicAction(recap:RecapPublishing?,action:suspend(String)->String) {
+        if(owner.isEmpty()) { recap?.blocked("Sign in with Amber before posting your recap.");notify("Sign in with Amber first"); return }
+        if(syncing || publicBusy || chatBusy || bugReports.busy) { recap?.blocked("Recap has not started. Wait for the current action, then retry.");notify("Wait for the current action to finish"); return }
         val account = owner
         publicBusy = true
         val publicToken = ++operation
         publicJob = viewModelScope.launch {
             amber.interactive = true
-            try { publicStatus = "Working…"; val result = action(account); check(owner == account) { "Account changed" }; publicStatus = result; notify(result.substringBefore(" · ")) }
+            val current={owner==account && operation==publicToken}
+            try {
+                val result=if(recap!=null)recap.attempt(current){action(account)} else {publicStatus="Working…";action(account)}
+                ensureActive();check(current()) { "Account changed" }
+                if(recap==null)publicStatus=result
+                notify(result.substringBefore(" · "))
+            }
             catch(e: CancellationException) { throw e }
-            catch(e: Exception) { if(owner == account && operation == publicToken) { publicStatus = e.message ?: "Action failed; retry"; notify("Action failed; see status") } }
+            catch(e: Exception) { if(current()) { if(recap==null)publicStatus=e.message ?: "Action failed; retry";notify(if(recap==null)"Action failed; see status" else "Recap not confirmed; see retry status") } }
             finally { if(operation == publicToken) { amber.interactive = false; publicBusy = false; sync() } }
         }
     }

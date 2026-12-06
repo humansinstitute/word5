@@ -45,13 +45,15 @@ class RecapPublication {
     private var active=true
     fun invalidate(){active=false}
     fun isActive()=active
-    suspend fun publish(recap:YearRecap,text:String,current:()->Boolean,render:suspend()->ByteArray,upload:suspend(ByteArray)->String,sign:suspend(Event)->Event,publish:suspend(Event)->Unit):String {
+    fun edited(){confirmed=false}
+    fun confirmedEventId()=if(confirmed)signed?.id else null
+    suspend fun publish(recap:YearRecap,text:String,current:()->Boolean,render:suspend()->ByteArray,upload:suspend(ByteArray)->String,sign:suspend(Event)->Event,publish:suspend(Event)->Unit,progress:(String)->Unit={}):String {
         suspend fun guard(){currentCoroutineContext().ensureActive();check(active&&current()){"Recap account changed"}}
         guard();val key=recap.link+"\n"+text
         if(contentKey!=key){signed=null;confirmed=false;contentKey=key}
         if(confirmed)return "Recap posted to Nostr"
-        if(image==null){val bytes=render();guard();image=upload(bytes);guard()}
-        if(signed==null){val draft=recap.post(recap.player.pubkey,text,image!!,System.currentTimeMillis()/1000);val event=sign(draft);guard();require(event.pubkey==draft.pubkey&&event.kind==draft.kind&&event.tags==draft.tags&&event.content==draft.content&&event.created==draft.created&&event.verified()){"Signer changed recap"};signed=event}
-        guard();publish(signed!!);guard();confirmed=true;return "Recap posted to Nostr"
+        if(image==null){progress("Preparing recap card…");val bytes=render();guard();progress("Approve the card upload in Amber. Uploading and verifying the public card…");image=upload(bytes);guard()}
+        if(signed==null){progress("Card verified. Approve your recap post in Amber…");val draft=recap.post(recap.player.pubkey,text,image!!,System.currentTimeMillis()/1000);val event=sign(draft);guard();require(event.pubkey==draft.pubkey&&event.kind==draft.kind&&event.tags==draft.tags&&event.content==draft.content&&event.created==draft.created&&event.verified()){"Signer changed recap"};signed=event}
+        guard();progress("Sending recap to Nostr. Waiting for relay acceptance…");publish(signed!!);guard();confirmed=true;return "Recap posted to Nostr"
     }
 }

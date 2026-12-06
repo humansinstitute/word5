@@ -58,16 +58,17 @@ object PublicNostr {
         check(responses.any { it.isSuccess }) { "Relays unavailable; retry" }
         responses.flatMap { it.getOrDefault(emptyList()) }.distinctBy { it.id }.sortedByDescending { it.created }
     }
-    suspend fun publish(event:Event) = supervisorScope {
+    suspend fun publish(event:Event) = publishTo(event,relays)
+    internal suspend fun publishTo(event:Event,targets:List<String>,ackTimeoutMs:Long=15000) = supervisorScope {
         currentCoroutineContext().ensureActive(); require(isPublicRelayPayload(event)) { "Private event cannot be sent to a relay" }; require(event.verified())
-        val outcomes=relays.map { url -> async {
+        val outcomes=targets.map { url -> async {
             val result=CompletableDeferred<Boolean>()
             val socket=client.newWebSocket(Request.Builder().url(url).build(),object:WebSocketListener() {
                 override fun onOpen(webSocket:WebSocket,response:Response) { webSocket.send(array(listOf("EVENT",event.json())).toString()) }
                 override fun onMessage(webSocket:WebSocket,text:String) { runCatching { val m=JSONArray(text);if(m.optString(0)=="OK" && m.optString(1)==event.id)result.complete(m.optBoolean(2)) } }
                 override fun onFailure(webSocket:WebSocket,t:Throwable,response:Response?) { result.complete(false) }
             })
-            try { withTimeoutOrNull(15000) { result.await() } ?: false } finally { socket.cancel() }
+            try { withTimeoutOrNull(ackTimeoutMs) { result.await() } ?: false } finally { socket.cancel() }
         } }.awaitAll()
         check(outcomes.any { it }) { "No relay confirmed publication; retry" }
     }
