@@ -19,7 +19,7 @@ data class YearRecap(val player:RecapPerson,val games:Int,val wins:Int,val count
     val almostLost get()=percent(counts[5])
     val winRate get()=percent(wins)
     val link get()=BuildConfig.API_BASE+"anniversary/"+player.npub
-    fun draft()="My year in Word5: most common guesses $common · Almost lost (guess 6) $almostLost · Win rate $winRate."+(twin?.let{"\nMy Word5 twin: nostr:${it.npub}"}?:"")+"\n$link\n#Word5"
+    fun draft()="Happy Birthday #word5 !\n\nMost common guesses $common · Almost lost (guess 6) $almostLost · Win rate $winRate."+(twin?.let{"\nMy Word5 twin: nostr:${it.npub}"}?:"")+"\n$link\n#Word5"
     fun post(owner:String,text:String,image:String,created:Long):Event {
         require(owner==player.pubkey)
         require(safeProfilePicture(image).isNotEmpty())

@@ -234,6 +234,8 @@ try {
     check(!errors.length, "late follows response after navigation is harmless");
     await page.locator("#shareCard canvas").waitFor();
     check((await page.locator("#shareCard canvas").getAttribute("aria-label"))?.includes("Word5 twin"), "share card includes stats and twin");
+    const birthdayDraft = await page.locator("#shareText").inputValue();
+    check(birthdayDraft.startsWith("Happy Birthday #word5 !\n\nMost common guesses ") && birthdayDraft.includes("Almost lost (guess 6)") && birthdayDraft.includes("Win rate") && birthdayDraft.includes("My Word5 twin: nostr:") && birthdayDraft.includes(page.url()), "exact birthday opening preserves statistics twin mention and recap link");
     await page.screenshot({path:resolve(root, `tmp/docs/handoffs/anniversary/card-${width}.png`),fullPage:true});
     // Production DOM handler must respond before a signer handshake resolves.
     await page.clock.install();

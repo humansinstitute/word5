@@ -1,3 +1,8 @@
+## 1.0.18 (19)
+
+- Start the default birthday recap post with exactly “Happy Birthday #word5 !”, followed by statistics, twin mention and recap link.
+- Preserve twin account tags and verified card sharing.
+
 ## 1.0.16 (17)
 
 - Keep yearly recap sharing status independent from daily results.

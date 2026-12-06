@@ -137,7 +137,7 @@ async function open(value) {
     $("about").textContent =
       `${recap.source} Period: ${recap.from.slice(0, 10)} through ${recap.cutoff.slice(0, 10)}, captured ${recap.cutoff}. ${recap.recordedPlayers} recorded profiles. No solution words or private synced games are used.`;
     const stats = recapShareStats(recap);
-    shareText = `My year in Word5: most common guesses ${stats.common} · Almost lost (guess 6) ${stats.almostLost} · Win rate ${stats.winRate}.${recap.twin ? `\nMy Word5 twin: nostr:${recap.twin.player.npub}` : ''}\n${location.href}\n#Word5`;
+    shareText = `Happy Birthday #word5 !\n\nMost common guesses ${stats.common} · Almost lost (guess 6) ${stats.almostLost} · Win rate ${stats.winRate}.${recap.twin ? `\nMy Word5 twin: nostr:${recap.twin.player.npub}` : ''}\n${location.href}\n#Word5`;
     index = 0;
     friend = null;
     followState = null;
