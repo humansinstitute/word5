@@ -313,3 +313,8 @@ footer {
 }
 
 #shareCard canvas { display:block;width:100%;height:auto;border:1px solid #48404f;border-radius:10px;margin:18px 0; }
+
+/* Keep sharing actions and their feedback together on a phone. */
+.share-controls { position:sticky;bottom:0;background:#121213;padding:1px 0 8px;z-index:1; }
+.share-controls .actions { margin:12px 0 8px; }
+.share-controls #shareStatus { margin:8px 0;line-height:1.4; }

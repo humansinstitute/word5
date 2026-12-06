@@ -235,6 +235,28 @@ try {
     await page.locator("#shareCard canvas").waitFor();
     check((await page.locator("#shareCard canvas").getAttribute("aria-label"))?.includes("Word5 twin"), "share card includes stats and twin");
     await page.screenshot({path:resolve(root, `tmp/docs/handoffs/anniversary/card-${width}.png`),fullPage:true});
+    // Production DOM handler must respond before a signer handshake resolves.
+    await page.clock.install();
+    await page.evaluate(() => { window.nostr.getPublicKey = () => new Promise(resolve => { window.__resolveHandshake = resolve; }); });
+    page.once("dialog", d => d.accept());
+    await page.locator("#publish").click();
+    await page.waitForTimeout(150);
+    check(/Connecting|signer|Waiting/.test(await page.locator("#shareStatus").textContent()) &&
+      !(await page.locator("#shareStatus").textContent()).includes("Nothing is uploaded"),
+      "confirmed tap immediately explains pending signer handshake");
+    check(await page.locator('#publish').isDisabled(), 'pending handshake locks duplicate posting');
+    await page.clock.fastForward(30001);
+    await page.waitForFunction(() => document.getElementById('shareStatus').textContent.includes('did not return an account'));
+    check(await page.locator('#publish').isEnabled(), 'readiness timeout permits actionable retry');
+    await page.evaluate(owner => window.__resolveHandshake(owner), owner);
+    await page.waitForTimeout(50);
+    check(uploadAttempts === 0 && !(await page.evaluate(() => window.__publications.length)), 'late signer readiness after timeout cannot upload or post');
+    await page.clock.resume();
+
+    await page.reload();
+    await page.locator("#story:not([hidden])").waitFor();
+    await page.locator('[data-slide="6"]').click();
+    await page.locator("#shareCard canvas").waitFor();
     await page.locator("#shareText").fill("Edited anniversary post");
     page.once("dialog", (d) => d.dismiss());
     await page.locator("#publish").click();
@@ -340,6 +362,52 @@ try {
       await page.locator("#loadFollows").isDisabled(),
       "signed-out follows explained",
     );
+    // Actual Amber bridge, callback and session adapter; disposable signatures only.
+    page.setDefaultTimeout(5000);
+
+    await page.evaluate(owner => {
+      // Keep init-script seeding disabled so the real Amber session survives navigation.
+      localStorage.setItem("spiders.nostr.player.v1", JSON.stringify({auth_mode:"amber",linked_pubkey:owner,pubkey:owner}));
+    }, owner);
+
+    await page.goto(`${appUrl}anniversary/${nip19.npubEncode(owner)}`);
+
+    await page.locator("#story:not([hidden])").waitFor();
+    await page.locator('[data-slide="6"]').click();
+    await page.waitForFunction(() => document.querySelector('#shareCard canvas')?.width === 1200);
+
+    const amberErrors: string[] = [];
+    page.on("pageerror", e => amberErrors.push(e.message));
+    page.once("dialog", d => d.accept()); await page.locator("#publish").click();
+
+    await page.locator('#amberRequest').waitFor({timeout:5000}).catch(async error => { await page.screenshot({path:resolve(root,'tmp/docs/handoffs/recap18/web-amber-failure.png'),fullPage:true}); console.log('Amber entry status:',await page.locator('#shareStatus').textContent()); throw error; });
+    await page.getByRole('button',{name:'Return result manually',exact:true}).click();
+    const request = await page.evaluate(() => JSON.parse(localStorage.getItem('word5-amber-pending-v1')));
+    check(request?.type === 'sign_event' && request.event.kind === 24242, 'real recap handler invokes Amber upload approval');
+    const signed = finalizeEvent(request.event, secret);
+    await page.evaluate(({id,event}) => { location.hash = `amber-state=${encodeURIComponent(id)}&amber-result=${encodeURIComponent(JSON.stringify(event))}`; }, {id:request.id,event:signed});
+    await page.waitForTimeout(500);
+    check(!amberErrors.length, 'Amber callback integrates with recap session without runtime error');
+    check(await page.evaluate(() => !!window.NostrSession.updatePlayer), 'recap supplies real Amber session update contract');
+    await page.locator('#amberRequest').waitFor();
+    await page.getByRole('button',{name:'Return result manually',exact:true}).click();
+    const postRequest = await page.evaluate(() => JSON.parse(localStorage.getItem('word5-amber-pending-v1')));
+    check(postRequest.event.kind === 1, 'verified card advances to real Amber post approval');
+    const returnedPost = finalizeEvent(postRequest.event, secret);
+    const returnPage = await context.newPage(), returnErrors: string[] = [];
+    returnPage.on('pageerror', e => returnErrors.push(e.message));
+    await returnPage.goto(page.url().split('#')[0] + `#amber-state=${postRequest.id}&amber-result=${encodeURIComponent(JSON.stringify(returnedPost))}`);
+    await returnPage.waitForFunction(() => !location.hash && !!localStorage.getItem('word5-amber-returned-v1'));
+    check(!returnErrors.length, 'fresh recap page restores actual Amber callback');
+    check(await returnPage.evaluate(() => window.__publications.length === 0), 'restored signature never automatically publishes');
+    await returnPage.close();
+    await page.getByRole('button', {name:'Cancel',exact:true}).click();
+    check(await page.evaluate(() => {
+      const previous = window.NostrSession.getPlayer();
+      localStorage.removeItem('spiders.nostr.player.v1');
+      window.NostrSession.updatePlayer(previous);
+      return window.NostrSession.getPlayer() === null;
+    }), 'late recap session update cannot reconnect a signed-out account');
     await context.close();
   }
 } finally {

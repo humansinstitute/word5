@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -52,10 +54,14 @@ import java.io.File
     val publication=remember(recap){RecapPublication()}
     DisposableEffect(publication){onDispose{publication.invalidate()}}
     val context=LocalContext.current;val scope=rememberCoroutineScope()
+    val focus=LocalFocusManager.current
+    BackHandler(confirm){confirm=false}
     var image by remember(recap){mutableStateOf<android.graphics.Bitmap?>(null)}
     var shareStatus by remember(recap){mutableStateOf("")}
     LaunchedEffect(recap){val bytes=renderRecapCard(recap);image=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)}
     DisposableEffect(recap){onDispose{image?.recycle()}}
+    // Own the overlay plane: MainActivity hosts this screen inside a Column.
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         ModalHeading("Your year in Word5",close)
         Copy("${slide+1} / 7",12,Muted)
@@ -66,14 +72,15 @@ import java.io.File
             3->{Copy("Down to the last guess.",28,Purple,true);Copy(recap.counts[5].toString(),64,Orange,true);Copy("sixth-guess escapes.",20);Copy("${recap.almostLost} of all recorded games.",14,Muted)}
             4->{Copy("Your Word5 twin.",28,Purple,true);Copy(recap.twin?.name?:"Still waiting for your match",24,bold=true);if(recap.twin==null)Copy("At least 30 shared puzzles are needed for a match.",14,Muted)}
             5->if(fixture)Copy("Friend comparison uses public follows and recorded results.",14,Muted) else RecapFriends(recap)
-            6->{Copy("A small daily ritual. Worth sharing.",28,Purple,true);image?.let{Image(it.asImageBitmap(),"Public Word5 year card",Modifier.fillMaxWidth().aspectRatio(1200f/630))};WebField("Your Nostr post",draft,{if(!busy){draft=it;publication.edited();edited()}},multiline=true,multilineHeight=160);Copy("Posting uploads this public card to Blossom and includes the image, recap link and twin mention. Review before confirming.",13,Muted);WebButton(if(busy)"Sharing recap…" else if(failed)"Retry recap…" else "Post recap to Nostr…",Modifier.fillMaxWidth(),primary=true){if(!busy)confirm=true};WebButton("Share image + link",Modifier.fillMaxWidth()){
+            6->{Copy("A small daily ritual. Worth sharing.",28,Purple,true);image?.let{Image(it.asImageBitmap(),"Public Word5 year card",Modifier.fillMaxWidth().aspectRatio(1200f/630))};WebField("Your Nostr post",draft,{if(!busy){draft=it;publication.edited();edited()}},multiline=true,multilineHeight=160);Copy("Posting uploads this public card to Blossom and includes the image, recap link and twin mention. Review before confirming.",13,Muted);WebButton(if(busy)"Sharing recap…" else if(failed)"Retry recap…" else "Post recap to Nostr…",Modifier.fillMaxWidth(),primary=true){if(!busy){focus.clearFocus();confirm=true}};WebButton("Share image + link",Modifier.fillMaxWidth()){
                 scope.launch{try{val bytes=renderRecapCard(recap);val dir=File(context.cacheDir,"recap-share").apply{mkdirs()};val file=File(dir,"word5-year.png").apply{writeBytes(bytes)};val uri=FileProvider.getUriForFile(context,context.packageName+".files",file);context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM,uri).putExtra(Intent.EXTRA_TEXT,draft).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply{clipData=android.content.ClipData.newRawUri("Word5 recap",uri)},"Share Word5 year"))}catch(e:CancellationException){throw e}catch(_:Exception){shareStatus="Could not share card; retry"}}
             };if(shareStatus.isNotEmpty())Copy(shareStatus,12,Orange);if(publicStatus.isNotEmpty())Copy(publicStatus,13,if(failed)Orange else Muted);publication.confirmedEventId()?.let{id->WebButton("View recap post",Modifier.fillMaxWidth()){runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://njump.me/${encodeNote(id)}")))}}};if(busy)WebButton("Cancel",onClick=cancel)}
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){if(slide>0)WebButton("Previous",Modifier.weight(1f)){if(busy)cancel();slide--};WebButton(if(slide==6)"Replay" else "Next →",Modifier.weight(1f),primary=true){if(busy)cancel();slide=if(slide==6)0 else slide+1}}
         Copy("${recap.source}\n${recap.from.take(10)} through ${recap.cutoff.take(10)}. Public results only; no private synced games or solution words.",11,Muted)
     }
-    if(confirm)WebModal({confirm=false}){ModalHeading("Post public recap?",{confirm=false});Copy(draft,14);Copy("This uploads your public statistics card to Blossom and asks Amber to sign a public Nostr post.",13,Muted,modifier=Modifier.padding(vertical=12.dp));WebButton("Confirm upload and post",Modifier.fillMaxWidth(),primary=true){if(!busy){confirm=false;post(recap,draft,publication)}}}
+    if(confirm)WebModal({confirm=false}){ModalHeading("Post public recap?",{confirm=false});Copy(draft,14,modifier=Modifier.fillMaxWidth().heightIn(max=180.dp).verticalScroll(rememberScrollState()));Copy("This uploads your public statistics card to Blossom and asks Amber to sign a public Nostr post.",13,Muted,modifier=Modifier.padding(vertical=12.dp));WebButton("Confirm upload and post",Modifier.fillMaxWidth(),primary=true){if(!busy){confirm=false;post(recap,draft,publication)}}}
+    }
 }
 
 @Composable private fun RecapFriends(recap:YearRecap) {

@@ -83,7 +83,7 @@ function slides() {
     () =>
       `<h2>Compare with<br><em>a friend.</em></h2><p id="friendStatus" role="status"></p><button id="loadFollows">Load people I follow</button><div id="picker" hidden><label for="friendSearch">Search your follows who played Word5</label><input id="friendSearch" type="search" placeholder="Name or npub"><div id="friends"></div></div><div id="friendComparison"></div>`,
     () =>
-      `<h2>A small daily ritual.<br><em>Worth sharing.</em></h2><p>Thanks for showing up and playing. Word5 wouldn’t be the same without its players.</p><div id="shareCard" aria-live="polite"></div><label for="shareText">Your Nostr post</label><textarea id="shareText">${esc(shareText)}</textarea><div class="actions"><button id="publish">Post to Nostr…</button><button id="copy">Copy link</button><button id="image">Save card</button></div><p id="shareStatus" role="status">Review the card and text. Posting uploads this public card to Blossom and includes its image URL and recap link. Nothing is uploaded or posted until you confirm.</p>`,
+      `<h2>A small daily ritual.<br><em>Worth sharing.</em></h2><p>Thanks for showing up and playing. Word5 wouldn’t be the same without its players.</p><div id="shareCard" aria-live="polite"></div><label for="shareText">Your Nostr post</label><textarea id="shareText">${esc(shareText)}</textarea><div class="share-controls"><div class="actions"><button id="publish">Post to Nostr…</button><button id="copy">Copy link</button><button id="image">Save card</button><button id="cancelShare" hidden>Cancel sharing</button></div><p id="shareStatus" role="status">Review the card and text. Posting uploads this public card to Blossom and includes its image URL and recap link. Nothing is uploaded or posted until you confirm.</p></div>`,
   ];
 }
 function render() {
@@ -296,7 +296,12 @@ function renderFriends() {
         }),
     );
 }
+function deadline(promise, ms, message) {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(Error(message)), ms); })]).finally(() => clearTimeout(timer));
+}
 function setupShare() {
+  let publishing = false, attempt = 0;
   const version = generation,
     status = (text) => {
       if (generation === version && index === 6 && $("shareStatus"))
@@ -314,15 +319,15 @@ function setupShare() {
     const rendered = drawRecapCard(recap);
     const blob = await pngBlob(rendered.canvas);
     return { ...rendered, blob, hash:await sha256(blob) };
-  })();
+  })().catch(error => { cardPromise = null; throw error; });
   const preview = $("shareCard");
-  $("publish").disabled = true; $("image").disabled = true;
+  $("image").disabled = true;
   void card().then(asset => {
     if (generation !== version || index !== 6) return;
     asset.canvas.setAttribute("role", "img"); asset.canvas.setAttribute("aria-label", asset.alt);
     preview.replaceChildren(asset.canvas);
-    $("publish").disabled = false; $("image").disabled = false;
-  }).catch(error => status(error.message));
+    $("publish").disabled = publishing; $("image").disabled = false;
+  }).catch(error => { cardPromise = null; status(error.message + " Tap Post to retry the card."); });
   $("image").onclick = async () => {
     const asset = await card();
     if (generation !== version || index !== 6) return;
@@ -331,7 +336,14 @@ function setupShare() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     status("Card downloaded. Nothing uploaded or posted.");
   };
+  $("cancelShare").onclick = () => {
+    attempt++; publishing = false;
+    if (window.NostrSession?.getPlayer()?.auth_mode === "amber") window.AmberSigner?.cancel();
+    $("cancelShare").hidden = true; $("publish").disabled = false;
+    status("Sharing stopped. A card upload or sent post may already be public. Retry reuses any signed post.");
+  };
   $("publish").onclick = async () => {
+    if (publishing) return;
     const button = $("publish"),
       pk = identity();
     if (!pk) {
@@ -349,22 +361,27 @@ function setupShare() {
       )
     )
       return;
-    button.disabled = true;
+    publishing = true;
+    const currentAttempt = ++attempt;
+    button.disabled = true; $("cancelShare").hidden = false;
+    status("Connecting to your signer… Unlock it and approve the request. If it does not respond, retry when ready.");
     let pool, cardUploaded = false;
     try {
-      const signer = await window.NostrSigners.getActiveSigner();
+      const activeSigner = await deadline(window.NostrSigners.getActiveSigner(), 30000, "Signer connection timed out. Unlock your signer and retry.");
+      const signer = { ...activeSigner, signEvent: event => deadline(activeSigner.signEvent(event), 120000, "Signer approval timed out. Unlock your signer and retry.") };
       if (
-        generation !== version ||
+        attempt !== currentAttempt || generation !== version ||
         index !== 6 ||
-        (await signer.getPublicKey()) !== pk ||
+        (await deadline(signer.getPublicKey(), 30000, "Signer did not return an account. Unlock it and retry.")) !== pk ||
         identity() !== pk
       )
         throw Error("Signer account changed. Please retry.");
       const assertCurrent = () => {
-        if (generation !== version || index !== 6 || identity() !== pk) throw Error("Account or recap changed. Further sharing stopped; a confirmed upload or sent post may already be public.");
+        if (attempt !== currentAttempt || generation !== version || index !== 6 || identity() !== pk) throw Error("Account or recap changed. Further sharing stopped; a confirmed upload or sent post may already be public.");
       };
       const { SimplePool, verifyEvent } = await tools();
       const asset = await card(); assertCurrent();
+      preview.replaceChildren(asset.canvas);
       const cacheKey = pk + ':' + asset.hash;
       let image = uploadedCards.get(cacheKey);
       if (!image) {
@@ -418,10 +435,10 @@ function setupShare() {
         `Posted with your card: ${count} relay${count === 1 ? "" : "s"} accepted your post.`,
       );
     } catch (e) {
-      status((cardUploaded ? "The card is uploaded. " : "") + e.message);
+      if (attempt === currentAttempt) status((cardUploaded ? "The card is uploaded. " : "") + e.message);
     } finally {
       pool?.close(RELAYS);
-      button.disabled = false;
+      if (attempt === currentAttempt) { publishing = false; button.disabled = false; if ($("cancelShare")) $("cancelShare").hidden = true; }
     }
   };
 }

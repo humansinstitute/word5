@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:label="Disposable signer fixture" android:theme="@android:style/Theme.Material.NoActionBar">
+    <activity android:name=".SignerActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="nostrsigner"/></intent-filter>
+    </activity>
+    <provider android:name=".SignerProvider" android:authorities="com.greenart7c3.nostrsigner.SIGN_EVENT" android:exported="true"/>
+  </application>
+</manifest>
