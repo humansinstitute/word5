@@ -47,7 +47,7 @@ class AnniversaryTest {
     @Test fun blossomAuthorizationAndExactReadback()=runBlocking {
         val bytes=byteArrayOf(1,2,3);var url="";var hash=""
         val result=uploadRecapImage(bytes,owner,{true},{draft->assertEquals("blossom.primal.net",draft.tag("server"));assertEquals(24242,draft.kind);sign(draft)},
-            {actual,auth,h->assertArrayEquals(bytes,actual);assertFalse(auth.removePrefix("Nostr ").contains("="));val e=Event.parse(JSONObject(String(java.util.Base64.getUrlDecoder().decode(auth.removePrefix("Nostr ")))));assertTrue(e.verified());hash=h;url="https://example.com/$h.png";JSONObject().put("url",url).put("sha256",h).put("size",bytes.size).put("type","image/png")},
+            {actual,auth,h->assertArrayEquals(bytes,actual);val encoded=auth.removePrefix("Nostr ");assertEquals(0,encoded.length%4);val decoded=java.util.Base64.getDecoder().decode(encoded);assertEquals(encoded,java.util.Base64.getEncoder().encodeToString(decoded));val e=Event.parse(JSONObject(String(decoded)));assertTrue(e.verified());hash=h;url="https://example.com/$h.png";JSONObject().put("url",url).put("sha256",h).put("size",bytes.size).put("type","image/png")},
             {actual->assertEquals(url,actual);"image/png" to bytes})
         assertEquals(url,result);assertEquals(64,hash.length)
     }

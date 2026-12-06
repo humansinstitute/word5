@@ -118,7 +118,9 @@ try {
       const request = route.request();
       if(request.method() === "PUT") {
         uploadAttempts++;
-        const auth = JSON.parse(Buffer.from(request.headers().authorization.slice(6), 'base64url').toString());
+        const encoded = request.headers().authorization.slice(6);
+        check(encoded === Buffer.from(Buffer.from(encoded, 'base64')).toString('base64'), 'actual HTTP upload uses standard padded base64');
+        const auth = JSON.parse(Buffer.from(encoded, 'base64').toString());
         check(auth.kind === 24242 && auth.pubkey === owner, "upload auth bound to active signer");
         const bytes = request.postDataBuffer()!;
         const hash = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');

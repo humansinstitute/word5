@@ -1,4 +1,4 @@
-import { recapShareStats, drawRecapCard, pngBlob, sha256, uploadRecapCard, verifySignedEvent } from './anniversary-card.js?v=7';
+import { recapShareStats, drawRecapCard, pngBlob, sha256, uploadRecapCard, verifySignedEvent } from './anniversary-card.js?v=8';
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
     String(s ?? "").replace(

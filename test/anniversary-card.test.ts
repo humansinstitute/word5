@@ -9,10 +9,12 @@ async function fixture(mode='ok') {
  const request=async (target:string,options:any={})=>{
   calls.push({target,options});
   if(options.method==='PUT') {
-   const auth=JSON.parse(Buffer.from(options.headers.Authorization.slice(6),'base64url').toString());
+   const encoded=options.headers.Authorization.slice(6);
+   expect(encoded).toMatch(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/);
+   expect(encoded).toBe(Buffer.from(Buffer.from(encoded,'base64')).toString('base64'));
+   const auth=JSON.parse(Buffer.from(encoded,'base64').toString());
    expect(verifyEvent(auth)).toBe(true);expect(auth.kind).toBe(24242);
    expect(auth.tags).toContainEqual(['server','blossom.primal.net']);expect(auth.tags).toContainEqual(['x',hash]);
-   expect(options.headers.Authorization).not.toMatch(/[=+/]/);
    expect(await sha256(options.body)).toBe(hash);
    if(mode==='account')active=false;
    if(mode==='failure')return new Response('',{status:500});

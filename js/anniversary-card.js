@@ -54,7 +54,8 @@ export async function uploadRecapCard({ blob, hash, signer, pubkey, verifyEvent,
   const unsigned = {kind:24242,created_at:now - 1,tags:[['t','upload'],['x',hash],['server','blossom.primal.net'],['expiration',String(now+300)]],content:'Upload public Word5 recap share card'};
   const auth = await signer.signEvent(unsigned);
   assertCurrent(); verifySignedEvent(auth,unsigned,pubkey,verifyEvent);
-  const encoded = btoa(JSON.stringify(auth)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  // Blossom Authorization uses standard padded base64; base64url is rejected by Primal.
+  const encoded = btoa(JSON.stringify(auth));
   const response = await request(server+'/upload',{method:'PUT',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000),headers:{Authorization:'Nostr '+encoded,'Content-Type':'image/png','X-SHA-256':hash},body:blob});
   assertCurrent();
   if(!response.ok) throw Error(`Card upload failed (${response.status}). Nothing was posted. Retry to try again.`);

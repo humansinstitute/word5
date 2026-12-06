@@ -25,6 +25,9 @@ class RecapPublishing {
         } catch(e:CancellationException){
             if(current())cancel()
             throw e
+        } catch(e:RecapUploadRejected){
+            if(current()){failed=true;status="Card upload failed (${e.statusCode}). Your recap was not posted. Retry when ready."}
+            throw e
         } catch(e:Exception){
             if(current()){failed=true;status="Recap not confirmed: ${e.message?:"sharing failed"}. Retry when ready. A card upload or sent post may already be public."}
             throw e

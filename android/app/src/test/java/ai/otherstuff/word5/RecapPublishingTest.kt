@@ -24,6 +24,13 @@ class RecapPublishingTest {
             assertFalse(state.busy);assertTrue(state.failed);assertTrue(state.status.contains(message));assertTrue(state.status.contains("Recap not confirmed"))
         }
     }
+    @Test fun knownUploadRejectionDoesNotImplyAPostWasSent()=runBlocking {
+        val state=RecapPublishing()
+        try{state.attempt({true}){throw RecapUploadRejected(400)};fail()}catch(_:RecapUploadRejected){}
+        assertFalse(state.busy);assertTrue(state.failed)
+        assertTrue(state.status.contains("Your recap was not posted"));assertFalse(state.status.contains("may already be public"))
+        state.attempt({true}){"Recap posted to Nostr"};assertFalse(state.failed)
+    }
     @Test fun cancellationAndDraftEditsClearProgressAndPriorSuccess()=runBlocking {
         val state=RecapPublishing()
         try{state.attempt({true}){throw CancellationException()};fail()}catch(_:CancellationException){}
