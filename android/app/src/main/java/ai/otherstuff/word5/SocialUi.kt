@@ -13,13 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -115,9 +115,7 @@ private fun hideLeague(context:Context,owner:String,e:Event) { context.getShared
     }
     Column(Modifier.fillMaxSize().background(Background)) {
         Copy(headline,13,Color(0xFFD5B8F4),modifier=Modifier.fillMaxWidth().clickable {scope.launch{try{visits=PublicNostr.get("api/visits/recent-games")}catch(e:CancellationException){throw e}catch(e:Exception){m.notify("Visits unavailable; retry")}}}.padding(horizontal=16.dp,vertical=9.dp),align=TextAlign.Center)
-        RuleLine()
         SocialTabs(tab){tab=it;opponent="";league=null}
-        RuleLine()
         when {
             opponent.isNotEmpty() -> ComparisonLoader(m,opponent,profiles,{profiles=profiles+it},{opponent=""})
             league!=null -> LeagueDetail(m,league!!,{league=null;revision++},{owner,e->hideLeague(context,owner,e);league=null;revision++})
@@ -146,23 +144,21 @@ private fun hideLeague(context:Context,owner:String,e:Event) { context.getShared
 
 @Composable fun DuelIntro(){Column(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,top=18.dp,bottom=12.dp)){Copy("Pick an opponent",18,bold=true);Copy("Tap someone you follow to compare the last 21 days of published WORD5 results. The list includes anyone you follow who has ever posted WORD5.",13,Muted,modifier=Modifier.padding(top=6.dp))};SocialRule()}
 @Composable fun SocialTabs(selected:String,onSelect:(String)->Unit) {
-    val labels=listOf("Social","Duels","Top Streaks","Top Scores","League")
-    val measurer=rememberTextMeasurer();val density=LocalDensity.current
-    val widths=labels.map{with(density){measurer.measure(AnnotatedString(it),TextStyle(fontFamily=WebFont,fontSize=14.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)).size.width.toDp()}+20.dp}
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val extra=maxOf(0.dp,(maxWidth-widths.reduce{a,b->a+b})/5)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            labels.forEachIndexed{i,label->Column(Modifier.width(widths[i]+extra).clickable{onSelect(label)},horizontalAlignment=Alignment.CenterHorizontally){Copy(label,14,if(selected==label)Color.White else Muted,true,Modifier.padding(vertical=14.dp));Box(Modifier.fillMaxWidth().height(2.dp).background(if(selected==label)Purple else Color.Transparent))}}
+    val tabs=listOf("Social" to "Posts","Duels" to "Duels","Top Streaks" to "Streaks","Top Scores" to "Scores","League" to "Leagues")
+    Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        tabs.forEach{(key,label)->val active=selected==key;val shape=RoundedCornerShape(6.dp)
+            Box(Modifier.weight(1f).heightIn(min=44.dp).background(if(active)Purple else Color(0xFF242127),shape).border(1.dp,if(active)Purple else Color(0xFF48404F),shape).semantics{this.selected=active}.clickable(role=Role.Tab){onSelect(key)}.padding(vertical=10.dp,horizontal=2.dp),contentAlignment=Alignment.Center){Copy(label,13,if(active)Color.White else Color(0xFFD4CDDD),align=TextAlign.Center)}
         }
     }
 }
+
 @Composable private fun SocialRule(){Box(Modifier.fillMaxWidth().height(1.dp).background(SocialDivider))}
 @Composable fun SocialAction(label:String,color:Color=Color.Transparent,modifier:Modifier=Modifier,onClick:()->Unit) {
-    Box(modifier.background(color,RoundedCornerShape(50)).border(1.dp,if(color==Color.Transparent)Border else color,RoundedCornerShape(50)).clickable(onClick=onClick).padding(horizontal=14.dp,vertical=9.dp),contentAlignment=Alignment.Center){Copy(label,12,bold=color!=Color.Transparent)}
+    Box(modifier.heightIn(min=44.dp).background(color,RoundedCornerShape(6.dp)).border(1.dp,if(color==Color.Transparent)Border else color,RoundedCornerShape(6.dp)).clickable(onClick=onClick).padding(horizontal=14.dp,vertical=9.dp),contentAlignment=Alignment.Center){Copy(label,12,bold=color!=Color.Transparent)}
 }
 @Composable private fun SocialPill(label:String,active:Boolean,first:Boolean,last:Boolean=!first,onClick:()->Unit) {
-    val shape=RoundedCornerShape(topStart=if(first)50.dp else 0.dp,bottomStart=if(first)50.dp else 0.dp,topEnd=if(last)50.dp else 0.dp,bottomEnd=if(last)50.dp else 0.dp)
-    Box(Modifier.background(if(active)Purple else Color.Transparent,shape).border(1.dp,if(active)Purple else Border,shape).clickable(onClick=onClick).padding(horizontal=20.dp,vertical=7.dp)){Copy(label,13,if(active)Color.White else Muted,true)}
+    val shape=RoundedCornerShape(6.dp)
+    Box(Modifier.padding(horizontal=3.dp).heightIn(min=44.dp).background(if(active)Purple else Color(0xFF242127),shape).border(1.dp,if(active)Purple else Border,shape).clickable(onClick=onClick).padding(horizontal=16.dp,vertical=10.dp),contentAlignment=Alignment.Center){Copy(label,13,if(active)Color.White else Muted)}
 }
 @Composable fun SocialFeedCard(e:Event,identity:SocialIdentity,onPlayer:()->Unit,onLink:(String)->Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick=onPlayer).padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {

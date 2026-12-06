@@ -79,3 +79,10 @@ This is a TEST review candidate. Release custody and test publication are handle
 Native Android Word5 with the same daily puzzle and word lists as the web game, six-guess keyboard, hard mode, statistics and result sharing. Amber-only sign in supports automatic encrypted server backups and restore, offline saves, account separation and retry. Existing server totals and known history migrate into the encrypted save. Older completed games retain outcomes and attempt counts; exact recent and unfinished guesses remain available.
 
 Production activation, Amber device approval and store publication require release review. See README.md for the tested scope.
+
+## 1.0.15 (16)
+
+- Complete the renewed simple web UI in native Compose: compact header, grouped quieter account/settings/support menu and collapsed sync/recovery.
+- Use equal filled Players navigation, consistent touch targets and simple filter/button corners while preserving every Players feature.
+- Lead results with Post to Nostr, subordinate sharing/retry, orange finishers chat and clear Close; simplify profile repair controls and birthday ribbon.
+- Preserve Amber-only identity, encrypted-sync defaults and existing game/chat/recap/publication contracts.

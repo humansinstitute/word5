@@ -44,7 +44,7 @@ fun copyText(context:Context,text:String) { (context.getSystemService(Context.CL
 }
 @Composable fun WebField(label:String,value:String,onChange:(String)->Unit, multiline:Boolean=false,multilineHeight:Int=72) {
     Text(label,fontSize=11.sp,color=Muted,letterSpacing=if(label==label.uppercase()) .88.sp else 0.sp,modifier=Modifier.padding(top=10.dp,bottom=6.dp))
-    BasicTextField(value,onChange,Modifier.fillMaxWidth().heightIn(min=if(multiline)multilineHeight.dp else 36.dp).background(Background,RoundedCornerShape(6.dp)).border(1.dp,Border,RoundedCornerShape(6.dp)).padding(10.dp),textStyle=TextStyle(color=Color.White,fontSize=12.sp,fontFamily=WebFont),singleLine=!multiline,cursorBrush=androidx.compose.ui.graphics.SolidColor(Purple))
+    BasicTextField(value,onChange,Modifier.fillMaxWidth().heightIn(min=if(multiline)multilineHeight.dp else 44.dp).background(Background,RoundedCornerShape(6.dp)).border(1.dp,Border,RoundedCornerShape(6.dp)).padding(10.dp),textStyle=TextStyle(color=Color.White,fontSize=12.sp,fontFamily=WebFont),singleLine=!multiline,cursorBrush=androidx.compose.ui.graphics.SolidColor(Purple))
 }
 @Composable fun ProfileModal(m:GameModel,close:()->Unit) {
     val context=LocalContext.current;var name by remember(m.owner){mutableStateOf(m.profileName)};var about by remember(m.owner){mutableStateOf("")};var picture by remember(m.owner){mutableStateOf(m.profilePicture)};var status by remember(m.owner){mutableStateOf(if(m.profileName.isNotBlank()||m.profilePicture.isNotBlank())"Publishes a kind 0 profile for the active Amber account."else"Loading…")};var loaded by remember(m.owner){mutableStateOf(false)};var original by remember(m.owner){mutableStateOf(JSONObject())}
@@ -54,6 +54,7 @@ fun copyText(context:Context,text:String) { (context.getSystemService(Context.CL
     var current by remember(m.owner,totals.streak){mutableStateOf(totals.streak.toString())}
     var best by remember(m.owner,totals.best){mutableStateOf(totals.best.toString())}
     var correctionConfirm by remember{mutableStateOf(false)}
+    var repairExpanded by remember(m.owner){mutableStateOf(false)}
     BackHandler(correctionConfirm){correctionConfirm=false}
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { imageUri=it }
     LaunchedEffect(m.owner,reload) {
@@ -73,7 +74,7 @@ fun copyText(context:Context,text:String) { (context.getSystemService(Context.CL
         }
     }
     WebModal(close,cardMaxWidth=420.dp,cardPadding=19.dp,cardRadius=12.dp,heightFraction=.8f,darkness=.72f) {
-        ModalHeading("My Profile",close)
+        ModalHeading("Profile & public key",close)
         if(m.owner.isEmpty()) { Copy("Sign in with Amber to view and update your Nostr profile.",13,Muted);WebButton("Login with Amber",Modifier.fillMaxWidth().padding(top=12.dp),primary=true) { close();m.login() } }
         else {
             Copy(encodeNpub(m.owner).take(10)+"…"+encodeNpub(m.owner).takeLast(6),12,Muted)
@@ -93,6 +94,9 @@ fun copyText(context:Context,text:String) { (context.getSystemService(Context.CL
             }
             Copy(status,12,Muted,modifier=Modifier.padding(top=10.dp));Copy(m.publicStatus,12,Muted)
             if(!loaded)WebButton("Retry loading profile",Modifier.fillMaxWidth().padding(top=8.dp)){reload++}
+            Spacer(Modifier.height(14.dp));RuleLine()
+            Disclosure("Advanced: repair stats",repairExpanded){repairExpanded=!repairExpanded}
+            if(repairExpanded) {
             Spacer(Modifier.height(14.dp));RuleLine();Copy("Stats",11,Muted,modifier=Modifier.padding(top=12.dp))
             WebButton("Repair streak from Nostr",Modifier.fillMaxWidth().padding(top=8.dp),color=Orange) { m.sync(true) }
             Copy("Restores your encrypted save and verified web history. Native private games are kept private.",12,Muted,modifier=Modifier.padding(top=8.dp))
@@ -105,6 +109,7 @@ fun copyText(context:Context,text:String) { (context.getSystemService(Context.CL
                 runCatching { Corrections.validateLowering(totals,current.toInt(),best.toInt()) }.onSuccess{correctionConfirm=true}.onFailure{m.notify(it.message?:"Enter a lower streak")}
             }
             if(m.correctionPublicationPending)WebButton("Retry pending correction post",Modifier.fillMaxWidth().padding(top=8.dp)){m.retryCorrectionPublication()}
+            }
             Spacer(Modifier.height(14.dp));RuleLine()
             WebButton("Copy npub (public key)",Modifier.fillMaxWidth().padding(top=12.dp)) { copyText(context,encodeNpub(m.owner));m.notify("Copied npub") }
         }

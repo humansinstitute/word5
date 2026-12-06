@@ -3,6 +3,9 @@ package ai.otherstuff.word5
 import android.content.Intent
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -77,5 +80,9 @@ import java.io.File
 }
 
 @Composable fun BirthdayBanner(status:AnniversaryStatus,dismissed:Boolean,open:()->Unit,dismiss:()->Unit) {
-    if(status.birthday&&!dismissed)Row(Modifier.fillMaxWidth().padding(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){WebButton("🎂 Your year in Word5",Modifier.weight(1f),color=Purple,onClick=open);WebButton("×",onClick=dismiss)}
+    if(status.birthday&&!dismissed)Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=8.dp).background(androidx.compose.ui.graphics.Color(0xFF231C2B),androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).border(1.dp,androidx.compose.ui.graphics.Color(0xFF4D375D),androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f).heightIn(min=44.dp).clickable(onClick=open).padding(horizontal=12.dp),contentAlignment=androidx.compose.ui.Alignment.CenterStart){Copy("Your year in Word5 →",12,androidx.compose.ui.graphics.Color(0xFFFDBA74),true)}
+        Copy("Word5 birthday 🎂",12,androidx.compose.ui.graphics.Color(0xFFD8C4E9))
+        HeaderControl("×","Dismiss birthday ribbon",onClick=dismiss)
+    }
 }
